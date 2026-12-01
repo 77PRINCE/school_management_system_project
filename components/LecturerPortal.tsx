@@ -434,7 +434,7 @@ export function LecturerPortal() {
   ];
 
   // Handlers
-  const handleSubmitAttendanceSession = () => {
+  const handleSubmitAttendanceSession = async () => {
     if (!resolvedCourseId) {
       setBanner({ tone: 'error', text: 'No assigned course selected.' });
       return;
@@ -443,7 +443,7 @@ export function LecturerPortal() {
       studentId: stu.id,
       status: getEffectiveDraftStatus(stu.id),
     }));
-    const res = submitCourseAttendance(resolvedCourseId, attendanceDate, payload, attendanceMode);
+    const res = await submitCourseAttendance(resolvedCourseId, attendanceDate, payload, attendanceMode);
     if (!res.ok) {
       setBanner({ tone: 'error', text: res.error || 'Could not save attendance.' });
       return;
@@ -475,14 +475,14 @@ export function LecturerPortal() {
     setDraftStatuses((prev) => ({ ...prev, ...updates }));
   };
 
-  const handleSaveMarkRow = (studentId: string, existingCa: number | null, existingExam: number | null) => {
+  const handleSaveMarkRow = async (studentId: string, existingCa: number | null, existingExam: number | null) => {
     setMarkValidationError(null);
     const key = `${resolvedCourseId}::${studentId}`;
     const draft = markDrafts[key];
     const caVal = draft ? draft.ca : existingCa !== null ? String(existingCa) : '';
     const examVal = draft ? draft.exam : existingExam !== null ? String(existingExam) : '';
 
-    const res = saveStudentMark(resolvedCourseId, studentId, caVal, examVal);
+    const res = await saveStudentMark(resolvedCourseId, studentId, caVal, examVal);
     if (!res.ok) {
       setMarkValidationError(res.error || 'Unable to save marks.');
       setBanner({ tone: 'error', text: res.error || 'Unable to save marks.' });
@@ -494,22 +494,22 @@ export function LecturerPortal() {
     });
   };
 
-  const handleCalculateAllGrades = () => {
+  const handleCalculateAllGrades = async () => {
     setMarkValidationError(null);
-    const res = calculateCourseGrades(resolvedCourseId);
+    const res = await calculateCourseGrades(resolvedCourseId);
     if (!res.ok) {
       setBanner({ tone: 'error', text: res.error || 'Unable to calculate grades.' });
       return;
     }
     setBanner({
       tone: 'success',
-      text: `Calculated grades for ${res.count || 0} completed student record(s) in ${activeCourse?.code}.`,
+      text: `Loaded ${res.count || 0} backend-calculated grade record(s) for ${activeCourse?.code}.`,
     });
   };
 
-  const handleSubmitFinalResults = () => {
+  const handleSubmitFinalResults = async () => {
     setMarkValidationError(null);
-    const res = submitCourseResults(resolvedCourseId);
+    const res = await submitCourseResults(resolvedCourseId);
     if (!res.ok) {
       setMarkValidationError(res.error || 'Could not submit examination results.');
       setBanner({ tone: 'error', text: res.error || 'Could not submit examination results.' });
@@ -517,7 +517,7 @@ export function LecturerPortal() {
     }
     setBanner({
       tone: 'success',
-      text: `Submitted final examination results for ${activeCourse?.code} to Academic Affairs and Student Portal.`,
+      text: `Submitted final examination results for ${activeCourse?.code}. An administrator can now approve them.`,
     });
   };
 
@@ -1511,7 +1511,7 @@ export function LecturerPortal() {
                 Examination Marks, Grading & Performance
               </h1>
               <p className="mt-1 text-sm text-ink-variant">
-                Enter CA (40%) and Exam (60%) scores (0–100), calculate letter grades, monitor low-performing students, and submit final results.
+                Enter CA (40%) and Exam (60%) scores (0–100). The backend calculates grades when marks are saved.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -1520,7 +1520,7 @@ export function LecturerPortal() {
                 onClick={handleCalculateAllGrades}
                 className="min-h-[40px] rounded-lg border border-outline-variant bg-surface-lowest px-3.5 text-xs font-semibold text-ink hover:bg-surface-low"
               >
-                Calculate All Grades
+                Refresh Calculated Grades
               </button>
               <button
                 type="button"
@@ -1832,8 +1832,8 @@ export function LecturerPortal() {
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  const res = saveStudentMark(
+                onClick={async () => {
+                  const res = await saveStudentMark(
                     resolvedCourseId,
                     unregTestStudentId,
                     unregTestCa,

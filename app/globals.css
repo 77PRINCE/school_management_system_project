@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-display: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
 
   --color-surface: #f8f9ff;
   --color-surface-dim: #cbdbf5;
@@ -15,7 +15,7 @@
 
   --color-ink: #0b1c30;
   --color-ink-variant: #434655;
-  --color-outline: #737686;
+  --color-outline: #666a78;
   --color-outline-variant: #c3c6d7;
 
   --color-primary: #004ac6;
@@ -37,18 +37,91 @@
   html {
     background-color: #f8f9ff;
     color: #0b1c30;
-    font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, h4, .font-display {
-    font-family: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-display);
   }
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Role palettes stay scoped to each portal, so alerts, cards, controls and
+   navigation share one coordinated theme without changing behavior. */
+.portal-theme {
+  min-height: 100vh;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+.portal-theme-student {
+  --color-surface: #faf7ff;
+  --color-surface-dim: #e6ddf0;
+  --color-surface-lowest: #fffefe;
+  --color-surface-low: #f2edfa;
+  --color-surface-container: #e9e1f4;
+  --color-surface-high: #ddd1ed;
+  --color-surface-highest: #d1c2e4;
+  --color-ink: #251833;
+  --color-ink-variant: #51435f;
+  --color-outline: #59496a;
+  --color-outline-variant: #887596;
+  --color-primary: #5b2c92;
+  --color-primary-bright: #7341a8;
+  --color-primary-fixed: #eadcff;
+  --color-secondary: #6c5100;
+  --color-secondary-container: #ffedb5;
+  background-image: linear-gradient(128deg, #f8f3ff 0%, #f1eafb 48%, #fff8e8 100%);
+}
+
+.portal-theme-lecturer {
+  --color-surface: #fdf8f4;
+  --color-surface-dim: #eeded4;
+  --color-surface-lowest: #fffefd;
+  --color-surface-low: #f7eee8;
+  --color-surface-container: #eee1d8;
+  --color-surface-high: #e5d2c6;
+  --color-surface-highest: #dbc4b6;
+  --color-ink: #2d1b15;
+  --color-ink-variant: #584238;
+  --color-outline: #5e4539;
+  --color-outline-variant: #8b6d5d;
+  --color-primary: #793d2a;
+  --color-primary-bright: #97563b;
+  --color-primary-fixed: #f4ded2;
+  --color-secondary: #275b60;
+  --color-secondary-container: #d9eff0;
+  background-image: linear-gradient(128deg, #fbf1ea 0%, #f4e7de 48%, #eaf5f1 100%);
+}
+
+.portal-theme-admin {
+  --color-surface: #f5faf6;
+  --color-surface-dim: #dbe9de;
+  --color-surface-lowest: #fffefd;
+  --color-surface-low: #edf5ef;
+  --color-surface-container: #e0ece3;
+  --color-surface-high: #d3e4d8;
+  --color-surface-highest: #c7dccd;
+  --color-ink: #10281c;
+  --color-ink-variant: #3c5144;
+  --color-outline: #435d4c;
+  --color-outline-variant: #6c8875;
+  --color-primary: #1e6245;
+  --color-primary-bright: #2e7953;
+  --color-primary-fixed: #d7f0df;
+  --color-secondary: #725800;
+  --color-secondary-container: #f6e9b2;
+  background-image: linear-gradient(128deg, #eaf5ed 0%, #f2f8f1 50%, #fff8e6 100%);
+}
+
+/* Make translucent outline utility classes retain a clear edge on pale panels. */
+.portal-theme :where([class*="border-outline-variant/"]) {
+  border-color: var(--color-outline-variant) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

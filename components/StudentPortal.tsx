@@ -372,10 +372,10 @@ export function StudentPortal() {
     });
   };
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setProfileError(null);
-    const res = updateStudentProfile(activeStudentId, {
+    const res = await updateStudentProfile(activeStudentId, {
       fullName: editName,
       phone: editPhone,
       address: editAddress,
@@ -904,12 +904,12 @@ export function StudentPortal() {
 
                       <button
                         type="button"
-                        onClick={() => {
-                          const res = registerCourse(course.id);
+                        onClick={async () => {
+                          const res = await registerCourse(course.id);
                           if (res.ok) {
                             setFeedbackBanner({
                               tone: 'success',
-                              text: `Successfully registered for ${course.code} (${course.title}). Synced to your timetable, materials, and lecturer attendance roster.`,
+                              text: `Successfully registered for ${course.code} (${course.title}).`,
                             });
                           } else {
                             setFeedbackBanner({

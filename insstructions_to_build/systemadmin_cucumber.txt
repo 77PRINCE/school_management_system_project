@@ -1,0 +1,560 @@
+Gherkin language behaviour of a system administrator in school management system
+    1. Feature: Administrator Login
+
+ As a system administrator
+ I want to log into the system
+ So that I can manage university information
+
+ Scenario: Login with valid credentials
+ Given the administrator has an active account
+ And the administrator is on the login page
+ When the administrator enters a valid username and password
+ And clicks the login button
+ Then the administrator should access the dashboard
+
+ Scenario: Login with an incorrect password
+ Given the administrator has an active account
+ And the administrator is on the login page
+ When the administrator enters an incorrect password
+ And clicks the login button
+ Then the system should reject the login
+ And display an error message
+
+ Scenario: Login with an unregistered username
+ Given the administrator is on the login page
+ When the administrator enters an unregistered username
+ And enters a password
+ And clicks the login button
+ Then the system should reject the login
+ And display an appropriate error message
+
+ Scenario: Login with empty fields
+ Given the administrator is on the login page
+ When the administrator submits the login form without credentials
+ Then the system should display validation messages
+
+ Scenario: Login with a deactivated account
+ Given the administrator account is deactivated
+ When the administrator attempts to log in
+ Then the system should deny access
+ And display an account deactivated message
+    2. Feature: Administrator Logout
+
+ As a system administrator
+ I want to log out of the system
+ So that I can protect my account
+
+ Scenario: Successfully log out
+ Given the administrator is logged in
+ When the administrator clicks the logout button
+ Then the administrator should be logged out
+ And the system should redirect to the login page
+
+  Scenario: Access dashboard after logout
+    Given the administrator has logged out
+    When the administrator attempts to access the dashboard
+    Then the system should deny access
+    And redirect to the login page
+    3. Feature: Administrator Dashboard
+
+ As a system administrator
+ I want to view the administration dashboard
+ So that I can monitor university activities
+
+ Scenario: Successfully access dashboard
+ Given the administrator is logged in
+ When the administrator opens the dashboard
+ Then the system should display the administration dashboard
+
+ Scenario: View total registered students
+ Given the administrator is logged in
+ And students are registered in the system
+ When the administrator opens the dashboard
+ Then the system should display the total number of students
+
+ Scenario: View total registered lecturers
+ Given the administrator is logged in
+ And lecturers are registered in the system
+ When the administrator opens the dashboard
+ Then the system should display the total number of lecturers
+
+ Scenario: View university system statistics
+ Given the administrator is logged in
+ When the administrator opens the dashboard
+ Then the system should display available system statistics
+    4. Feature: Student Registration
+
+ As a system administrator
+ I want to register new students
+ So that their information can be stored in the university system
+
+ Scenario: Successfully register a student
+ Given the administrator is logged in
+ And the administrator is on the student registration page
+ When the administrator enters valid student information
+ And submits the registration form
+ Then the system should register the student successfully
+ And display a success message
+ And the student should appear in the student list
+
+ Scenario: Register a student with missing information
+ Given the administrator is on the student registration page
+ When the administrator submits the form without a full name
+ Then the system should reject the registration
+ And display a validation error
+
+  Scenario: Register a student with an existing email
+    Given a student with email "john@example.com" already exists
+    When the administrator registers another student with email "john@example.com"
+    Then the system should reject the registration
+    And display a duplicate email error
+
+  Scenario: Register a student with an invalid email
+    Given the administrator is on the student registration page
+    When the administrator enters an invalid email address
+    And submits the registration form
+    Then the system should reject the registration
+    And display an invalid email message
+
+  Scenario: View registered students after registration
+    Given the administrator has successfully registered a student
+    When the administrator opens the student list
+    Then the newly registered student should appear in the list
+    5. Feature: View and Search Students
+
+ As a system administrator
+ I want to view and search registered students
+ So that I can manage student information
+
+ Scenario: View all registered students
+ Given the administrator is logged in
+ And students are registered in the system
+ When the administrator opens the student list
+ Then the system should display all registered students
+
+ Scenario: Search for an existing student
+ Given the administrator is on the student list page
+ When the administrator searches using a registered student ID
+ Then the system should display the matching student
+
+ Scenario: Search for a student that does not exist
+ Given the administrator is on the student list page
+ When the administrator searches using an unknown student ID
+ Then the system should display a student not found message
+
+ Scenario: Filter students by department
+ Given students from different departments are registered
+ When the administrator selects a department
+ Then the system should display students belonging to that department
+
+ Scenario: Filter students by academic level
+ Given students from different academic levels are registered
+ When the administrator selects an academic level
+ Then the system should display students belonging to that level
+    6. Feature: Update Student Information
+
+ As a system administrator
+  I want to update student information
+  So that university records remain accurate
+
+  Scenario: Successfully update student information
+    Given the administrator is logged in
+    And a student exists in the system
+    When the administrator updates the student's information
+    And saves the changes
+    Then the system should update the student record
+    And display a success message
+
+  Scenario: Update a student with invalid information
+    Given a student exists in the system
+    When the administrator enters invalid student information
+    And saves the changes
+    Then the system should reject the changes
+    And display a validation message
+
+  Scenario: Update a student that does not exist
+    Given the administrator is logged in
+    When the administrator searches for a nonexistent student
+    And attempts to update the student
+    Then the system should display a student not found message
+    7. Feature: Delete or Deactivate Student Account
+
+ As a system administrator
+ I want to manage student accounts
+ So that outdated or invalid accounts can be handled
+
+ Scenario: Successfully deactivate a student account
+ Given the administrator is logged in
+ And a student account exists
+ When the administrator selects the student account
+ And confirms account deactivation
+ Then the system should deactivate the account
+ And prevent the student from logging in
+
+ Scenario: Cancel student account deactivation
+ Given the administrator has selected a student account
+ When the administrator cancels the deactivation
+ Then the student account should remain active
+
+ Scenario: Delete a student account
+ Given the administrator is logged in
+ And a student account exists
+ When the administrator selects delete
+ And confirms the deletion
+ Then the system should delete the student account according to the university's data retention policy
+
+ Scenario: Attempt to deactivate a nonexistent student
+ Given the administrator is logged in
+    When the administrator attempts to deactivate a nonexistent student
+    Then the system should display a student not found message
+    8. Feature: Lecturer Registration
+
+ As a system administrator
+ I want to register lecturers
+ So that they can access the university system
+
+ Scenario: Successfully register a lecturer
+ Given the administrator is logged in
+ And the administrator is on the lecturer registration page
+ When the administrator enters valid lecturer information
+ And submits the registration form
+ Then the system should register the lecturer successfully
+ And display a success message
+
+ Scenario: Register a lecturer with missing information
+ Given the administrator is on the lecturer registration page
+ When the administrator submits incomplete lecturer information
+ Then the system should reject the registration
+ And display validation errors
+
+ Scenario: Register a lecturer with an existing email
+ Given a lecturer with email "lecturer@example.com" already exists
+ When the administrator registers another lecturer with email "lecturer@example.com"
+ Then the system should reject the registration
+ And display a duplicate email error
+    9. Feature: Manage Lecturer Accounts
+
+ As a system administrator
+ I want to manage lecturer accounts
+ So that lecturer information remains accurate
+
+ Scenario: View all registered lecturers
+ Given the administrator is logged in
+ When the administrator opens the lecturer list
+ Then the system should display all registered lecturers
+
+ Scenario: Search for a lecturer
+ Given lecturers are registered in the system
+ When the administrator searches for a lecturer by staff ID
+ Then the system should display the matching lecturer
+
+ Scenario: Update lecturer information
+ Given a lecturer exists in the system
+ When the administrator updates the lecturer's information
+ And saves the changes
+ Then the system should update the lecturer record
+
+ Scenario: Deactivate lecturer account
+ Given a lecturer account is active
+    When the administrator deactivates the account
+    Then the system should prevent the lecturer from logging in
+    10. Feature: Department Management
+
+ As a system administrator
+ I want to manage university departments
+ So that academic departments are properly organized
+
+ Scenario: Create a new department
+ Given the administrator is logged in
+ When the administrator enters a valid department name
+ And submits the department form
+ Then the system should create the department
+ And display a success message
+
+ Scenario: Create a department with an existing name
+ Given a department already exists
+ When the administrator attempts to create a department with the same name
+ Then the system should reject the duplicate department
+
+ Scenario: View all departments
+ Given departments exist in the system
+ When the administrator opens the department page
+ Then the system should display all departments
+
+ Scenario: Update department information
+ Given a department exists
+ When the administrator updates the department information
+ And saves the changes
+ Then the system should update the department record
+    11. Feature: Course Management
+
+ As a system administrator
+ I want to manage university courses
+ So that students and lecturers can access accurate course information
+
+ Scenario: Create a new course
+ Given the administrator is logged in
+ When the administrator enters valid course information
+ And submits the course form
+ Then the system should create the course
+ And display a success message
+
+ Scenario: Create a course with an existing course code
+ Given a course with code "CSC301" already exists
+ When the administrator creates another course with code "CSC301"
+ Then the system should reject the duplicate course code
+
+ Scenario: View all courses
+ Given courses exist in the system
+ When the administrator opens the course list
+ Then the system should display all available courses
+
+  Scenario: Update course information
+    Given a course exists in the system
+    When the administrator updates the course details
+    And saves the changes
+    Then the system should update the course information
+
+  Scenario: Delete a course
+    Given a course exists in the system
+    And the course is not associated with active student registrations
+    When the administrator deletes the course
+    And confirms the deletion
+    Then the system should remove the course from the available course list
+    12. Feature: Lecturer Course Assignment
+
+ As a system administrator
+ I want to assign lecturers to courses
+ So that lecturers can manage their assigned courses
+
+ Scenario: Successfully assign a lecturer to a course
+ Given the administrator is logged in
+ And a lecturer exists
+ And a course exists
+ When the administrator assigns the lecturer to the course
+ Then the system should save the assignment
+ And the course should appear in the lecturer's assigned courses
+
+ Scenario: Assign a nonexistent lecturer
+ Given the administrator is logged in
+ When the administrator attempts to assign a nonexistent lecturer
+ Then the system should reject the assignment
+
+ Scenario: Assign a lecturer to an invalid course
+ Given the administrator is logged in
+ When the administrator selects an invalid course
+ Then the system should reject the assignment
+
+ Scenario: View lecturer course assignments
+ Given lecturer course assignments exist
+ When the administrator opens the assignment page
+ Then the system should display the assignments
+    13. Feature: User Account Management
+
+ As a system administrator
+ I want to manage system users
+ So that only authorized users can access the system
+
+ Scenario: Create a user account
+ Given the administrator is logged in
+ When the administrator enters valid user information
+ And assigns a user role
+ And submits the account form
+    Then the system should create the account
+    And assign the selected role
+
+  Scenario: Assign a role to a user
+    Given a user account exists
+    When the administrator assigns the lecturer role
+    Then the system should update the user's permissions
+
+  Scenario: Reject an invalid role
+    Given the administrator is creating a user account
+    When the administrator selects an unsupported role
+    Then the system should reject the account creation
+
+  Scenario: Deactivate a user account
+    Given a user account is active
+    When the administrator deactivates the account
+    Then the system should prevent the user from logging in
+    14. Feature: User Password Management
+
+ As a system administrator
+ I want to reset user passwords
+ So that users can regain access to their accounts
+
+ Scenario: Successfully initiate a password reset
+ Given a user account exists
+ When the administrator requests a password reset
+ Then the system should initiate the password reset process
+ And notify the user through the configured channel
+
+ Scenario: Reset password for a nonexistent user
+ Given the administrator is logged in
+ When the administrator requests a password reset for an unknown user
+ Then the system should display a user not found message
+
+ Scenario: Force password change at next login
+ Given a user account exists
+ When the administrator requires a password change
+ Then the system should request the user to change their password at the next login
+    15. Feature: Academic Structure Management
+
+ As a system administrator
+ I want to manage academic levels and semesters
+ So that university academic activities are properly organized
+
+ Scenario: Create an academic level
+ Given the administrator is logged in
+ When the administrator creates a valid academic level
+ Then the system should save the academic level
+
+ Scenario: Create a semester
+ Given the administrator is logged in
+ When the administrator enters valid semester information
+    And submits the semester form
+    Then the system should create the semester
+
+  Scenario: Update academic session
+    Given an academic session exists
+    When the administrator updates the academic session dates
+    Then the system should save the updated dates
+
+  Scenario: Set an active academic session
+    Given multiple academic sessions exist
+    When the administrator selects an academic session as active
+    Then the system should mark that session as active
+    16. Feature: University Announcements
+
+ As a system administrator
+ I want to publish university announcements
+ So that students and lecturers receive important information
+
+ Scenario: Successfully publish an announcement
+ Given the administrator is logged in
+ When the administrator enters a valid announcement
+ And publishes it
+ Then the system should make the announcement available to the intended users
+
+ Scenario: Publish an announcement with empty content
+ Given the administrator is on the announcement page
+ When the administrator attempts to publish an empty announcement
+ Then the system should reject the announcement
+
+ Scenario: Update an existing announcement
+ Given an announcement exists
+ When the administrator updates its content
+ And saves the changes
+ Then the system should display the updated announcement
+
+ Scenario: Delete an announcement
+ Given an announcement exists
+ When the administrator deletes the announcement
+ And confirms the deletion
+ Then the system should remove it from the published announcements
+    17. Feature: System Reports
+
+ As a system administrator
+ I want to generate university reports
+ So that I can monitor the system's records
+
+ Scenario: Generate student registration report
+ Given students are registered in the system
+ When the administrator requests a student registration report
+ Then the system should generate the report
+
+ Scenario: Generate lecturer report
+    Given lecturers are registered in the system
+    When the administrator requests a lecturer report
+    Then the system should generate the report
+
+  Scenario: Generate department report
+    Given departments exist in the system
+    When the administrator requests a department report
+    Then the system should generate the report
+
+  Scenario: Generate report for a selected academic session
+    Given academic records exist for different sessions
+    When the administrator selects an academic session
+    And requests a report
+    Then the system should display records for that session only
+    18. Feature: System Settings
+
+ As a system administrator
+ I want to manage system settings
+ So that the application operates according to university requirements
+
+ Scenario: View system settings
+ Given the administrator is logged in
+ When the administrator opens the settings page
+ Then the system should display the available settings
+
+ Scenario: Update system settings
+ Given the administrator is on the settings page
+ When the administrator changes a valid system setting
+ And saves the changes
+ Then the system should apply the updated setting
+
+ Scenario: Reject invalid system settings
+ Given the administrator is on the settings page
+ When the administrator enters an invalid setting
+ And saves the changes
+ Then the system should reject the setting
+ And display a validation message
+    19. Feature: System Activity Monitoring
+
+ As a system administrator
+ I want to monitor system activities
+ So that important actions can be tracked
+
+ Scenario: View system activity logs
+ Given the administrator is logged in
+ And system activity logs exist
+ When the administrator opens the audit log page
+ Then the system should display recorded activities
+
+ Scenario: View details of an activity
+ Given activity logs exist
+ When the administrator selects an activity
+    Then the system should display the activity details
+
+  Scenario: Filter activities by user
+    Given activity logs exist for multiple users
+    When the administrator searches for a particular user
+    Then the system should display activities performed by that user
+
+  Scenario: Prevent modification of audit logs
+    Given the administrator is viewing the audit logs
+    When the administrator attempts to modify a recorded audit entry
+    Then the system should deny the modification
+    20. Feature: Administrator Access Control
+
+  As a system administrator
+  I want to protect administrative functions
+  So that unauthorized users cannot manage the system
+
+  Scenario: Access administrator dashboard
+    Given the administrator is logged in
+    When the administrator opens the administration dashboard
+    Then the system should grant access
+
+  Scenario: Unauthenticated user accesses administrator dashboard
+    Given the user is not logged in
+    When the user attempts to access the administrator dashboard
+    Then the system should redirect the user to the login page
+
+  Scenario: Student attempts to access administrator functions
+    Given a student is logged in
+    When the student attempts to access administrator functions
+    Then the system should deny access
+
+  Scenario: Lecturer attempts to access administrator functions
+    Given a lecturer is logged in
+    When the lecturer attempts to access administrator functions
+    Then the system should deny access
+
+  Scenario: Administrator session expires
+    Given the administrator is logged in
+    And the administrator session has expired
+    When the administrator attempts to access a protected page
+    Then the system should redirect the administrator to the login page

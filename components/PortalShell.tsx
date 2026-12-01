@@ -99,7 +99,7 @@ export function PortalShell({
         <div className="w-full max-w-md rounded-xl border border-outline-variant bg-surface-lowest p-8 text-center">
           <GraduationCap className="mx-auto mb-3 h-9 w-9 text-primary" />
           <h1 className="font-display text-xl font-semibold text-ink">
-            Authentication Required
+            Sign-In Required
           </h1>
           <p className="mt-2 text-sm text-ink-variant">
             Redirecting to the Group 10 Academy sign-in portal.
@@ -124,10 +124,10 @@ export function PortalShell({
             <ShieldAlert className="h-6 w-6" />
           </div>
           <h1 className="font-display text-xl font-semibold text-ink">
-            Portal Access Restricted
+            Wrong Portal for This Account
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-variant">
-            You are currently signed in as <strong className="text-ink">{currentUser.name}</strong> ({ROLE_LABELS[currentUser.role]}). This route is restricted to {ROLE_LABELS[requiredRole]} accounts.
+            You are signed in as <strong className="text-ink">{currentUser.name}</strong> ({ROLE_LABELS[currentUser.role]}). Open that portal or sign out before switching accounts.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <button
@@ -139,13 +139,13 @@ export function PortalShell({
             </button>
             <button
               type="button"
-              onClick={() => {
-                logout();
+              onClick={async () => {
+                await logout();
                 router.replace('/');
               }}
               className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-outline-variant bg-surface-lowest px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-low"
             >
-              Switch Account
+              Sign Out and Switch
             </button>
           </div>
         </div>
@@ -227,8 +227,8 @@ export function PortalShell({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  logout();
+                onClick={async () => {
+                  await logout();
                   router.replace('/');
                 }}
                 className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-outline-variant bg-surface-lowest px-4 py-2 text-sm font-medium text-ink hover:bg-surface-low"
@@ -244,8 +244,8 @@ export function PortalShell({
 
   const activeNav = navItems.find((n) => n.id === activeTab) || navItems[0];
 
-  const handleSignOut = () => {
-    logout();
+  const handleSignOut = async () => {
+    await logout();
     router.replace('/');
   };
 
@@ -356,7 +356,7 @@ export function PortalShell({
   );
 
   return (
-    <div className="min-h-screen bg-surface text-ink lg:flex">
+    <div className={`portal-theme portal-theme-${requiredRole} min-h-screen bg-surface text-ink lg:flex`}>
       {/* Desktop Fixed Sidebar */}
       <aside className="hidden lg:block lg:w-[260px] lg:shrink-0 lg:border-r lg:border-outline-variant/70">
         <div className="sticky top-0 h-screen">{renderSidebarContent(false)}</div>

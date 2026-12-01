@@ -5,3 +5,7 @@ coverage/
 *.log
 .env*
 !.env.example
+backend/.gradle/
+backend/build/
+backend/data/*.mv.db
+backend/data/*.trace.db

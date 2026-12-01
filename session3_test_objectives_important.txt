@@ -1,0 +1,495 @@
+Here is the complete, clean, and well-formatted Markdown version of the PDF content. It is structured with standard headings, tables, and code blocks to be easily readable by both humans and LLMs, suitable for a README file.
+
+***
+
+# Lab Pack: Applying Test Design Techniques to Your Project
+
+## Session 3 Practical
+
+Companion to Session 3 Lecture Notes: Test Design Techniques. Keep the notes open beside you. You will need the coverage ladder and the cyclomatic complexity shortcut.
+
+### Lab brief
+
+Before you start: one member needs the source of a real function from your project open on screen. If your chosen application has no accessible source, use the function your team wrote for Session 2 home exercise H2.
+
+**What you are practising.** Replacing “tests I thought of” with “tests a method told me to write”. By the end you will have derived the same test set twice, from opposite directions, and compared the results.
+
+### Pre-flight: the five mistakes that cost marks
+
+Read these now. Every one of them is a mistake students made last year.
+
+1. Partitioning on validity instead of behaviour. If a valid range is treated differently in two sub-ranges, those are two partitions. Valid and invalid is not the dividing line. Behaviour is.
+2. Testing boundaries you invented rather than the ones in the code. A boundary exists where behaviour changes. Check the specification and the code, because when they disagree you have found a defect.
+3. Forgetting boundaries that move. A limit written as a constant is easy. A limit that depends on another input, such as the account balance, is the one everybody misses.
+4. Collapsing a decision table without checking the arithmetic. If your rules do not account for exactly 2 to the power of $n$ combinations, you have a gap or an overlap.
+5. Claiming branch coverage when the tool measured statements. They are different numbers. Turn branch coverage on explicitly. The appendix shows how.
+
+---
+
+## Part A: Warm-up drill (20 minutes)
+
+Do this before touching your own project. A drill with a known answer teaches the method. Your own code teaches the method only after you already have it.
+
+**The function under test.** A module grading rule used by a university.
+
+```java
+char grade(int score, boolean courseworkSubmitted) {
+    if (score < 0 || score > 100) {
+        throw new IllegalArgumentException("score out of range");
+    }
+    if (!courseworkSubmitted) return 'F';
+    if (score >= 80) return 'A';
+    if (score >= 70) return 'B';
+    if (score >= 60) return 'C';
+    if (score >= 50) return 'D';
+    return 'F';
+}
+```
+
+### A1. Equivalence partitioning (5 minutes)
+
+Partition the score input by **behaviour**, not by validity.
+
+| Partition | Range | Valid or invalid | Representative | Expected result |
+| :--- | :--- | :--- | :--- | :--- |
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
+
+Then answer: `courseworkSubmitted` is a boolean. How many partitions does it have, and does it interact with the score partitions?
+
+### A2. Boundary value analysis (5 minutes)
+
+List every boundary in this function and give the 2-value test set for each.
+
+| Boundary | Lower test value | Upper test value | Expected at each |
+| :--- | :--- | :--- | :--- |
+| | | | |
+| | | | |
+| | | | |
+| | | | |
+| | | | |
+| | | | |
+
+**Checkpoint.** If you found fewer than six boundaries, read the code again. One of them is at the very top and is easy to skip.
+
+### A3. Cyclomatic complexity and basis paths (10 minutes)
+
+Count the decision points using the convention from section 4.3 of the lecture notes, which counts every simple condition.
+
+Decision points found: _______ V(G) = _______
+
+Now list the basis paths and the input that forces each one.
+
+| Path | Decisions taken | Input (score, courseworkSubmitted) | Expected result |
+| :--- | :--- | :--- | :--- |
+| P1 | | | |
+| P2 | | | |
+| P3 | | | |
+| P4 | | | |
+| P5 | | | |
+| P6 | | | |
+| P7 | | | |
+| P8 | | | |
+
+**Checkpoint.** Your number of paths should equal V(G). If it does not, you have either miscounted the decision points or missed a route. The answer key is in the appendix, but attempt the whole drill before looking.
+
+---
+
+## Part B: Equivalence partitioning and boundary value analysis on your project (20 minutes)
+
+### B1. Choose your target
+
+Pick **one input** from your project that has ranges, limits or categories. Good candidates: a quantity field, a price, a date of birth, a password, a search term length, a discount code.
+
+| Question | Your answer |
+| :--- | :--- |
+| Which screen or endpoint is it on? | |
+| What is the input called? | |
+| What type is it? | |
+| Where is the rule specified? Cite the requirement ID or the line of code. | |
+| Stated limits | |
+
+### B2. Partition it
+
+| ID | Partition description | Range or set | Valid or invalid | Representative | Expected behaviour |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| EP1 | | | | | |
+| EP2 | | | | | |
+| EP3 | | | | | |
+| EP4 | | | | | |
+| EP5 | | | | | |
+| EP6 | | | | | |
+
+Justify in one line why each partition is separate. If you cannot say what makes the behaviour different, merge it with its neighbour.
+
+### B3. Find the boundaries
+
+| ID | Boundary | Value below | Boundary value | Value above | Expected at each |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| BV1 | | | | | |
+| BV2 | | | | | |
+| BV3 | | | | | |
+| BV4 | | | | | |
+| BV5 | | | | | |
+
+**Mandatory extra row.** Find at least one boundary whose position **depends on another input or on stored data**, such as a balance, a stock level, a remaining quota or a date relative to today. Record it as BV5 if you have not already.
+
+### B4. Execute them
+
+Run every value in B3 against the real application. Record honestly.
+
+| ID | Value tested | Expected | Actual | Pass or fail | Evidence file |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| | | | | | |
+| | | | | | |
+| | | | | | |
+| | | | | | |
+| | | | | | |
+| | | | | | |
+| | | | | | |
+| | | | | | |
+
+Every failure becomes a defect report using the Session 2 template. Boundary defects are among the easiest to get fixed, because the evidence is unarguable.
+
+---
+
+## Part C: Decision table on your project (20 minutes)
+
+### C1. Find a rule worth tabulating
+
+You need a feature whose outcome depends on **three or more conditions combining**. Look for: checkout rules, discount eligibility, access permissions, shipping cost, search filters that interact, a form with cross-field validation.
+
+The feature we chose: ___________________________________________________
+
+Where the rule is specified: ___________________________________________
+
+### C2. List conditions and actions
+
+| | Condition (phrase it so that Y is the normal case) |
+| :--- | :--- |
+| C1 | |
+| C2 | |
+| C3 | |
+| C4 | |
+
+| | Action |
+| :--- | :--- |
+| A1 | |
+| A2 | |
+| A3 | |
+| A4 | |
+
+Full table size: 2 to the power of _______ = _______ columns.
+
+### C3. Build the collapsed table
+
+Use `-` for don’t care.
+
+| | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| C1 | | | | | | | | |
+| C2 | | | | | | | | |
+| C3 | | | | | | | | |
+| C4 | | | | | | | | |
+| **Action** | | | | | | | | |
+
+### C4. Run the completeness check
+
+| Rule | Combinations it covers | Working |
+| :--- | :--- | :--- |
+| R1 | | |
+| R2 | | |
+| R3 | | |
+| R4 | | |
+| R5 | | |
+| R6 | | |
+| R7 | | |
+| R8 | | |
+| **Total** | | Must equal your C2 answer |
+
+If the total does not match, stop and investigate. Write down which combination of conditions the specification fails to describe. That sentence is worth more marks than a tidy table, because an incomplete requirement is a real finding.
+
+Our completeness result: ______________________________________________
+
+---
+
+## Part D: White-box analysis on your own code (20 minutes)
+
+This part needs source you can run and measure. Use the function from Session 2 home exercise H2 if your application’s source is closed.
+
+### D1. Measure the function
+
+| Question | Your answer |
+| :--- | :--- |
+| Function name and file | |
+| Lines of code (excluding blanks and comments) | |
+| Decision points, counting every simple condition | |
+| **V(G)** | |
+| Complexity band from the lecture notes table | |
+
+If V(G) is above 10, note here what you would extract to reduce it:
+
+______________________________________________________________________
+
+### D2. Derive the basis paths
+
+| Path | Decisions taken | Input that forces it | Expected result | Test case ID |
+| :--- | :--- | :--- | :--- | :--- |
+| P1 | | | | |
+| P2 | | | | |
+| P3 | | | | |
+| P4 | | | | |
+| P5 | | | | |
+| P6 | | | | |
+| P7 | | | | |
+| P8 | | | | |
+
+### D3. Measure coverage before and after
+
+Run your **existing** Session 2 tests first, then add the basis path tests and run again. The appendix has the commands.
+
+| Measurement | Statement coverage | Branch coverage | Number of tests |
+| :--- | :--- | :--- | :--- |
+| Before, Session 2 tests only | | | |
+| After, basis path tests added | | | |
+| Change | | | |
+
+**The question that matters.** Did your statement coverage and branch coverage move by the same amount? If branch coverage rose more, explain in one line which decision your original tests had never exercised both ways.
+
+Our answer: ___________________________________________________________
+
+---
+
+## Part E: The comparison, and the grey-box check (10 minutes)
+
+### E1. Compare black box against white box
+
+This is the exercise that earns the most marks, and it takes five minutes.
+
+| Question | Your answer |
+| :--- | :--- |
+| Rules in your decision table (Part C) | |
+| Basis paths in your code (Part D) | |
+| Do the numbers match? | |
+
+If you were able to run both techniques against the **same** feature, complete this:
+
+| Finding | Yes or no | Detail |
+| :--- | :--- | :--- |
+| A path exists with no matching rule | | |
+| A rule exists with no matching path | | |
+| Same count, but an outcome differs | | |
+
+**Any yes is a finding.** Write it up as a defect or as a requirements gap. A mismatch between specification and code is exactly what this comparison is for.
+
+### E2. One grey-box test
+
+Use something you know about the inside to design a test you could not have designed from the user interface alone.
+
+| Question | Your answer |
+| :--- | :--- |
+| What internal knowledge are you using? (schema, API contract, cache, queue, log) | |
+| What input does that knowledge make you choose? | |
+| What is the externally visible result you will assert on? | |
+| Result when you ran it | |
+
+**Discipline check.** Your assertion must be on something a user could see or a client could receive. If your only assertion is on an internal value, rewrite it. Inside knowledge chooses the input; the outside observes the result.
+
+---
+
+## Home exercises
+
+Due in **7 days**. One submission per team, as a PDF plus a link or archive of your code. Name it `S3_Techniques_<teamname>.pdf`.
+
+### H1. Expand the test case pack (core, required)
+
+Add **20 new test cases** to your Session 2 pack, each one derived by a named technique.
+
+| Technique | Minimum cases | Must include |
+| :--- | :--- | :--- |
+| Equivalence partitioning | 5 | At least 2 invalid partitions |
+| Boundary value analysis | 8 | At least one boundary that depends on another input |
+| Decision table | 4 | One case per rule of your collapsed table |
+| Basis path | 3 | Paths your Session 2 tests never reached |
+
+Every case uses the full Session 2 template, and every case names **the technique that produced it** and the partition, boundary, rule or path it came from. A test case with no stated derivation scores zero, even if it is a good test.
+
+### H2. Coverage report with analysis (core, required)
+
+Deliver:
+* A coverage report with **branch coverage enabled**, as an HTML export or a screenshot showing both numbers
+* The before and after figures from D3, in a table
+* **One paragraph naming a line or branch that is still uncovered, and your decision:** either the test you added, or a written justification for leaving it uncovered
+
+That last item is the real exercise. Professional teams do not reach 100%. They can explain every gap.
+
+### H3. The deliberate defect hunt (core, required)
+
+Introduce **three deliberate defects** into a copy of your function, one of each kind:
+
+| Defect kind | Example |
+| :--- | :--- |
+| Off-by-one | Change `<=` to `<` on a boundary |
+| Wrong branch | Swap two return values |
+| Missing condition | Delete one clause from a compound condition |
+
+For each one, report:
+* Which of your tests failed, by ID
+* Which technique had produced that test
+* If no test failed, which test you then wrote, and why your original set had a hole
+
+This is **mutation testing** in its simplest manual form. It measures the quality of your tests rather than the quantity. A test suite that survives all three mutations unchanged is not a good suite, however high its coverage.
+
+### H4. Technique selection memo (core, required, one page)
+
+For each of these five features, name the technique you would use and justify it in two sentences.
+
+1. A password field requiring 8 to 20 characters, one digit and one capital letter.
+2. An order status that moves through placed, paid, packed, shipped and delivered.
+3. A shipping cost depending on weight band, destination zone, and whether the customer is a member.
+4. A report screen with six independent filter dropdowns.
+5. A recursive function your teammate wrote that nobody fully understands, with V(G) of 23.
+
+### H5. Pairwise reduction (stretch, optional)
+
+Find a feature in your application with at least four independent options. Calculate the full combination count, then produce a pairwise set using PICT, ACTS or a manual construction.
+
+Report the reduction as a percentage, and write one paragraph on what pairwise testing would **fail** to catch.
+
+### H6. Automate the boundary set (stretch, optional)
+
+Convert your Part B boundary tests into a parameterised automated test, using `@ParameterizedTest` with `@CsvSource` in JUnit or `@pytest.mark.parametrize` in pytest.
+
+Deliver the code and a screenshot of the run. One paragraph on which boundary values were awkward to automate and why.
+
+---
+
+### Deliverables summary
+
+| # | Deliverable | Due | Weight |
+| :--- | :--- | :--- | :--- |
+| 1 | Part A warm-up drill, completed | End of lab | 5% |
+| 2 | Part B partitions, boundaries and execution log | End of lab | 15% |
+| 3 | Part C decision table with completeness check | End of lab | 15% |
+| 4 | Part D complexity, basis paths, coverage delta | End of lab | 15% |
+| 5 | Part E comparison finding and grey-box test | End of lab | 10% |
+| 6 | H1 expanded test case pack | 7 days | 15% |
+| 7 | H2 coverage report with analysis | 7 days | 10% |
+| 8 | H3 deliberate defect hunt | 7 days | 10% |
+| 9 | H4 technique selection memo | 7 days | 5% |
+| 10 | H5 or H6 stretch work | 7 days | up to 10% bonus |
+
+### Marking rubric
+
+**Penalty.** A coverage figure quoted without stating whether it is statement or branch coverage loses the marks for that item. The two numbers are not interchangeable.
+
+---
+
+## Appendix 1: Coverage tooling
+
+### Java with Maven and JaCoCo
+
+Add to `pom.xml` inside `<build><plugins>`:
+
+```xml
+<plugin>
+  <groupId>org.jacoco</groupId>
+  <artifactId>jacoco-maven-plugin</artifactId>
+  <version>0.8.12</version>
+  <executions>
+    <execution>
+      <goals><goal>prepare-agent</goal></goals>
+    </execution>
+    <execution>
+      <id>report</id>
+      <phase>test</phase>
+      <goals><goal>report</goal></goals>
+    </execution>
+  </executions>
+</plugin>
+```
+
+Then:
+```bash
+mvn clean test
+# open target/site/jacoco/index.html
+```
+JaCoCo reports **both** line and branch coverage by default. The branch column is the one you quote. Check for a newer 0.8.x release if your Java version is very recent.
+
+### Java with Gradle
+
+```groovy
+plugins { id 'jacoco' }
+test { finalizedBy jacocoTestReport }
+jacocoTestReport { dependsOn test; reports { htmlRequired = true } }
+```
+
+```bash
+./gradlew test jacocoTestReport
+# open build/reports/jacoco/test/html/index.html
+```
+
+### Python with pytest-cov
+
+```bash
+pip install pytest-cov
+pytest --cov=yourmodule --cov-branch --cov-report=html --cov-report=term
+# open htmlcov/index.html
+```
+The `--cov-branch` flag is not optional for this module. Without it you get statement coverage only, and quoting that number as branch coverage costs marks.
+
+### Reading the report
+
+| Colour in the HTML report | Meaning |
+| :--- | :--- |
+| Green | Fully covered |
+| Yellow, or a half diamond | Partially covered: the line ran, but not every branch was taken |
+| Red | Never executed |
+
+Yellow lines are the valuable ones. They are the branches your tests reached but never fully exercised, and they are exactly what basis path testing is designed to fill.
+
+---
+
+## Appendix 2: Answer key for the Part A drill
+
+Attempt the whole drill before reading this.
+
+### A1. Partitions of score, given `courseworkSubmitted` is true:
+
+| Partition | Range | Valid or invalid | Representative | Expected |
+| :--- | :--- | :--- | :--- | :--- |
+| EP1 | score < 0 | Invalid | -5 | Exception |
+| EP2 | 0 to 49 | Valid | 25 | F |
+| EP3 | 50 to 59 | Valid | 55 | D |
+| EP4 | 60 to 69 | Valid | 65 | C |
+| EP5 | 70 to 79 | Valid | 75 | B |
+| EP6 | 80 to 100 | Valid | 90 | A |
+| EP7 | score > 100 | Invalid | 150 | Exception |
+
+`courseworkSubmitted` has two partitions. It does interact, because when it is false the score partitions stop mattering entirely and the result is always F. That interaction is precisely what a decision table would capture.
+
+### A2. Boundaries, 2-value sets:
+
+`(-1, 0)`, `(49, 50)`, `(59, 60)`, `(69, 70)`, `(79, 80)`, `(100, 101)`. Six boundaries. The one students miss is `(-1, 0)`, at the validity check on the first line.
+
+### A3. Complexity.
+
+Decision points: `score < 0`, `score > 100`, `!courseworkSubmitted`, `>= 80`, `>= 70`, `>= 60`, `>= 50`. That is 7, so **V(G) = 8**.
+
+| Path | Input | Expected |
+| :--- | :--- | :--- |
+| P1 | (-5, true) | Exception |
+| P2 | (150, true) | Exception |
+| P3 | (75, false) | F |
+| P4 | (90, true) | A |
+| P5 | (75, true) | B |
+| P6 | (65, true) | C |
+| P7 | (55, true) | D |
+| P8 | (25, true) | F |
+
+Eight paths, matching V(G) of 8. Note that P3 and P8 both return F yet are different paths reaching it for different reasons. Two tests with the same expected output can still be two distinct tests. Judging a test by its output alone is how teams end up deleting the test that was protecting them.

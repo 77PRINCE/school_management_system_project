@@ -1,0 +1,222 @@
+School Management System — Local Test Runbook
+
+Purpose
+Use this runbook with the implemented Java backend and the connected local frontend. The browser uses the backend for authentication and the session-tested student, lecturer, and administrator workflows; unrelated portal sections remain sample views. Run Session 2 and Session 3 checks locally with Postman, JUnit 5, and a browser. Deployment is not a prerequisite.
+
+1. Agree the rules before writing expected results
+
+Record one agreed answer for each item and use it in the API, UI, and tests:
+- Sign-in identifier for all roles. The current UI uses email; the admin cucumber sometimes says username.
+- Course registration: immediate enrollment or an approval request. The student scenarios expect registration, while the UI also has request flows.
+- Mark policy: whether marks allow decimals, CA/exam weighting, exact grade bands, and pass threshold. Current frontend code weights CA 40% and exam 60%, while its grade bands do not match the configured 50% pass mark.
+- Results visibility: recommended rule is visible to students only after lecturer submission, admin approval, and publication.
+- Test data: confirm which seeded student, lecturer, course, and expected marks will be used in the screenshots and Postman collection.
+
+Do not mark a grading test Pass or Fail until its expected grade is based on the agreed written policy.
+
+2. Start the local environment
+
+Terminal 1 — backend:
+    cd backend
+    ./gradlew bootRun
+
+Terminal 2 — frontend, from the project root:
+    npm install
+    npm run dev
+
+Expected local addresses:
+- Frontend: http://localhost:3000
+- Backend:  http://localhost:8080
+- Health check: GET http://localhost:8080/api/health → HTTP 200
+
+The backend uses file-backed H2 and seeds deterministic demo accounts/courses on first start. Restore the seed before a clean end-to-end run with POST http://localhost:8080/api/demo/reset. This reset is for the local demo only and removes changed demo data.
+
+3. Configure Postman
+
+Create an environment named `School Local`:
+- `baseUrl` = `http://localhost:8080`
+- `studentEmail`, `lecturerEmail`, `adminEmail` = seeded demo accounts
+- Store demo passwords as local variables; never use real credentials.
+
+Use these implemented requests:
+- POST `{{baseUrl}}/api/auth/login`
+- GET `{{baseUrl}}/api/me`
+- POST `{{baseUrl}}/api/auth/logout`
+- GET `{{baseUrl}}/api/student/me/courses/available`
+- POST `{{baseUrl}}/api/student/me/enrollments`
+- GET/PUT `{{baseUrl}}/api/lecturer/courses/{courseId}/attendance`
+- PUT `{{baseUrl}}/api/lecturer/courses/{courseId}/marks/{studentId}`
+- POST `{{baseUrl}}/api/lecturer/courses/{courseId}/results/submit`
+- POST `{{baseUrl}}/api/admin/courses/{courseId}/results/approve`
+- GET/PUT `{{baseUrl}}/api/admin/settings`
+
+Let Postman's cookie jar retain the login session. Run logout before switching actor accounts. The API returns 200 for successful reads/updates, 201 for created records, 400 for invalid fields, 401 when signed out or credentials are wrong, 403 for role/status denial, 404 for an unknown record, and 409 for a duplicate or conflicting operation.
+
+Request JSON shapes:
+    Login:       {"email":"{{studentEmail}}","password":"{{studentPassword}}","expectedRole":"STUDENT"}
+    Enrollment:  {"courseId":"{{eligibleCourseId}}"}
+    Attendance:  {"date":"2026-11-30","mode":"NEW","entries":[{"studentId":"{{studentId}}","status":"PRESENT"}]}
+    Marks:       {"caScore":80,"examScore":70} (student ID is in the URL)
+
+3a. Run the supported workflow in the browser
+
+Keep both terminals running. Open http://localhost:3000. The role shortcuts
+and sign-in form authenticate against the Java backend; if it is stopped,
+sign-in displays a backend connection error. Use the seeded `password123`
+accounts listed in backend_documentation.txt and sign out between actors.
+
+Student:
+- Sign in as Steve and open Profile & Access. Save a valid profile change;
+  reload the page and confirm the backend value remains.
+- Open Courses & Registration. Choose an eligible course, register, then
+  refresh and confirm it is listed once. Repeat the registration to see the
+  backend rejection. Use cs-490 for Steve's year-level rejection; use the
+  registration switch and cs-380 seed capacity for the closed/full cases.
+- Open Attendance, Exam Timetable, and Results to confirm the signed-in
+  student's backend records and publication gates.
+
+Lecturer:
+- Sign in as Dr. Julian Vance. Open Attendance, choose one assigned course,
+  mark the whole roster, and submit NEW for a date. Submit NEW again to see
+  the duplicate error, then use UPDATE to edit the saved session.
+- Open Examination Marks. Save CA and Exam scores for every enrolled student.
+  The backend computes weighted totals and grades when each mark is saved.
+  Submit results only after every student has marks.
+
+Administrator:
+- Sign in as Elena Rostova. In User Accounts, create an account and verify it
+  appears in the backend-backed list; the default password is `password123`.
+- In Courses & Exams, create/update a course, assign a lecturer, and update an
+  exam slot. In settings, open registration and publish the timetable/results
+  as needed for the student checks.
+- Approve lecturer-submitted results. Sign out, then sign back in as the
+  student to verify approved and published results appear.
+
+The browser does not expose every API rejection case. Use Postman for direct
+role-denial, private-record, malformed-body, and unassigned-course requests.
+Other portal areas such as fees, announcements, assignments, and messages
+remain sample data and are not part of this backend workflow.
+
+4. Run the eight Session 2 smoke checks
+
+Run these in order against a fresh seed and record Pass, Fail, Blocked, or Not Run before broader testing:
+
+| ID | Action | Expected result |
+|---|---|---|
+| SM-01 | Open the frontend and call the API health check. | Both respond successfully; no startup or database error. |
+| SM-02 | Sign in as the seeded administrator. | Admin dashboard loads; student and lecturer counts are returned. |
+| SM-03 | Sign in as the seeded student and open the profile. | The student's profile is shown. |
+| SM-04 | Sign in as the seeded lecturer and open assigned courses. | Only that lecturer's assigned courses appear. |
+| SM-05 | As a student, list courses and open one course detail. | Course code, title, lecturer, term, and eligibility information appear. |
+| SM-06 | Register for an eligible open course, refresh, and list courses again. | Enrollment persists and the course appears once. |
+| SM-07 | As lecturer, record attendance or marks; complete the admin approval/publication flow and view the result as the student. | The saved record appears for the correct course/student after the required workflow. |
+| SM-08 | Log out and retry a protected route. | Session is cleared; API returns 401 and the browser returns to sign-in. |
+
+Calculate smoke pass rate as passed ÷ executed × 100. Log defects before continuing; do not silently change expected results after seeing actual results.
+
+Before full execution (Session 2 planning):
+- Write four measurable quality objectives before running tests. Suggested starting targets: all 8 smoke checks pass; 0 successful unauthorized accesses in 10 cross-role/private-record attempts; at least 95% of 20 repeated local reads finish within 1 second on the seeded dataset; and all 3 sample enrollment/attendance changes remain after a backend restart. Agree or adjust these targets before execution.
+- Record the measurement, numeric target, environment, and due date for each objective. Agree entry criteria (API starts, seed data is known, expected results are written) and exit criteria (all in-scope cases have a status, all P1 defects are resolved, remaining risks are documented).
+- Select the exact cucumber features in scope. Link every selected requirement to at least one test ID and every test ID back to a requirement. Mark unimplemented stories Deferred/Not Run.
+
+5. Execute the Session 2 16-case pack
+
+Use these as the 16 case areas. Give every case an ID, precondition, exact steps, expected result, actual result, evidence, status, and requirement link. Tag the four non-functional cases explicitly.
+
+Unit (5):
+- U-01: Mark validator accepts 0.
+- U-02: Mark validator accepts 100.
+- U-03: Mark validator rejects -1.
+- U-04: Mark validator rejects 101.
+- U-05: Weighted total and grade-band result match the approved rule (example arithmetic: CA 80 and exam 70 gives 74 when weights are 40% and 60%).
+
+Integration (3):
+- I-01 Reliability: enroll a student through the service, restart the backend, and confirm the enrollment still appears once.
+- I-02: submit attendance for a lecturer's assigned course, then confirm the student attendance endpoint returns the same session/status.
+- I-03: submit marks, approve/publish as admin, then confirm only the relevant student can read the result.
+
+System (6):
+- S-01: active login works; wrong password, unknown account, deactivated account, and empty input are rejected.
+- S-02: successful registration when open, eligible, not duplicated, and seats remain.
+- S-03: reject registration when closed, ineligible, duplicate, or full; verify no enrollment was written.
+- S-04: lecturer records a complete attendance session, updates it in edit mode, and cannot create a duplicate session.
+- S-05 Security: student cannot read another student's profile/results; lecturer cannot access an unassigned course; non-admin cannot call admin actions.
+- S-06 Performance: measure a representative read endpoint against the team's agreed response-time target and seeded data size; record the machine and number of requests.
+
+Acceptance (2):
+- A-01 Compatibility: student completes sign-in, course view, and attendance/results view in the agreed browsers and screen sizes.
+- A-02: admin sets up a course/lecturer and publishes results; lecturer submits marks; student can understand and complete the journey from the UI.
+
+The four non-functional cases are I-01 (reliability), S-05 (security), S-06 (performance), and A-01 (compatibility). Set a numeric performance target before execution; do not invent it after measuring.
+
+Also complete the Session 2 H2 automated function exercise: write at least eight JUnit 5 tests around a real Java domain function, with at least three boundary tests and one rejected-input/error test. A focused target is `MarkRules.validateMark` or `GradeCalculator.calculate`; keep the function small enough to explain and measure. Include boundary values, one valid ordinary value, and an invalid input. Capture the full passing test run. The five unit cases above are the test-pack allocation and do not replace H2's eight-test minimum.
+
+Suggested eight JUnit cases for `MarkRules.validateMark(BigDecimal mark)` with an inclusive 0..100 rule: -1 rejects, 0 accepts, 1 accepts, 50 accepts, 99 accepts, 100 accepts, 101 rejects, and null rejects with the documented validation exception. If the implementation accepts a different numeric type or returns a validation result instead of throwing, adjust the assertions to that contract while preserving the same input classes.
+
+6. Execute the Session 3 technique-derived tests
+
+Part B — equivalence partitions and boundaries. Target a mark input with the agreed range 0..100:
+
+| Partition | Representative | Expected behaviour |
+|---|---:|---|
+| Below range | -1 | Reject; no mark is stored. |
+| Valid range | 60 | Accept. |
+| Above range | 101 | Reject; no mark is stored. |
+| Empty/missing | null or empty request field | Reject with a field validation message. |
+| Non-numeric | `abc` at the API boundary | Reject with a field validation message. |
+
+Minimum eight boundary tests:
+- Mark lower boundary: -1 rejects, 0 accepts, 1 accepts.
+- Mark upper boundary: 99 accepts, 100 accepts, 101 rejects.
+- Moving capacity boundary: when one seat remains, registration succeeds; when zero seats remain, it is rejected. Record the capacity and enrolled count for each run.
+
+For the separate grade-calculation tests, check just below, at, and just above every approved grade-band threshold. If the grade table changes, update expected results first. Keep these additional grade tests separate from the eight mark-range BVA cases above.
+
+Before Part B, complete Session 3 Part A's supplied grading-function warm-up from the session handout. Treat it as a technique drill, not as one of the 20 project-specific H1 tests.
+
+Create exactly 20 new technique-derived test cases for Session 3 H1, with separate IDs and the named technique on each case:
+- EP-01..05: mark partitions represented by -10 (below range), 60 (valid), 110 (above range), missing/null, and `abc` at the API boundary.
+- BVA-01..08: mark values -1, 0, 1, 99, 100, 101; then capacity with one seat remaining (accept) and no seats remaining (reject). Record capacity and current enrollment for the moving boundary.
+- DT-01..04: result access decision table with conditions (student enrolled in course, result approved, results published). Rule 1: not enrolled → deny; Rule 2: enrolled but not approved → unavailable; Rule 3: enrolled and approved but not published → unavailable; Rule 4: all Yes → show result. The full table has 2^3=8 combinations; confirm the collapsed rules cover exactly 8 with no gaps or overlaps. Use one test for each rule.
+- BP-01..03: white-box paths for `ResultVisibilityPolicy.isVisible(approved, published)`: not approved → false; approved but unpublished → false; approved and published → true.
+
+Part D — white-box measurement. Implement the visibility helper with two separate guard decisions. It should have V(G)=3 and the three basis paths above. Recount from the actual Java source; if the implementation differs, update the complexity and path list to match the code.
+
+Part E and home exercises:
+- Compare the decision-table rules with the code paths; log any mismatch as a requirement gap or defect.
+- Grey-box check: attempt duplicate enrollment and verify the client-visible response is a conflict and the database still has only one enrollment.
+- Run the existing tests, record statement and branch coverage separately, add basis-path tests, then record both figures again. Explain one uncovered branch if any remain.
+- In a copy/branch of the grade or registration function only, try the three Session 3 mutations: an off-by-one boundary, a wrong result/rejection branch, and a missing condition. Record which test detects each mutation. Do not leave deliberate defects in the demo build.
+- The four groups above are the 20 Session 3 H1 additions: 5 equivalence-partition, 8 boundary, 4 decision-table, and 3 basis-path cases. Name the technique and source rule on every case.
+- Complete the Session 3 technique-selection memo by matching each assigned feature to a suitable technique. If time permits, do the optional pairwise exercise or automate the mark boundaries with JUnit parameterized tests.
+
+7. Run the actor workflow in Postman and the browser
+
+Start with the admin:
+1. Log in; verify `/api/me` reports role `admin`.
+2. Create or confirm one student, one lecturer, one course, and the lecturer assignment. Try a duplicate email/course code and verify rejection.
+3. Set registration open and results unpublished. Confirm the student cannot see unpublished marks.
+
+Continue as the student:
+4. Log in; read own profile and available courses. Attempt another student's profile/results and expect 403 (or the documented privacy-preserving response).
+5. Register for the selected eligible course. Repeat the same request and expect a duplicate conflict. Test closed, ineligible, and full cases using the seeded/reset data.
+
+Continue as the lecturer:
+6. Log in; read assigned courses and roster. Try an unassigned course and expect 403.
+7. Submit attendance with a missing status (reject), then a complete roster (accept). Repeat as a new session (reject); use edit mode to update (accept).
+8. Try marks -1, 0, 100, 101 and missing values. Save valid marks, calculate grades, try incomplete result submission (reject), then complete submission (accept). Try editing after approval (reject).
+
+Finish as admin and student:
+9. Approve and publish the submitted course results as admin.
+10. Log in as the student again. Confirm the result and GPA appear only for that student's registered course and only after publication.
+11. Log out; retry a protected endpoint and verify access is denied.
+
+For each request, save the Postman request/response or test output. For UI cases, save a screenshot or short recording with the role and starting data noted.
+
+8. Record and report results
+
+For each failure, record: test ID, environment/browser, seeded IDs, numbered reproduction steps, expected result, actual result, response/status or screenshot, severity, priority, and linked cucumber requirement. Re-run the failed case after a fix and preserve both results. Keep out-of-scope cucumber scenarios marked Not Run/Deferred; do not count them as passed.
+
+Maintain a traceability table with: requirement ID, summary, quality objective, test IDs, level, and status. Keep a short test plan with scope, environment, approach, entry/exit criteria, schedule/roles, risks, and defect handling. Set test priority from the risk register. In the coverage report, show statement and branch percentages separately, before and after basis-path tests, and explain one uncovered branch if any remains.
+
+Before presentation, restore seed data, run smoke tests, run the automated test suite with JaCoCo branch coverage, and verify the core three-role workflow once in the browser. Local tests use `localhost`; a deployment is needed only for remote testers or hosted-environment testing. A tester on another device needs a reachable shared address, not their own `localhost`.

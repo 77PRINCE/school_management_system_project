@@ -1,0 +1,629 @@
+Gherkin language behaviour of a Lecturer in school management system
+    1. Feature: Lecturer Login
+
+ As a lecturer
+ I want to log into the system
+ So that I can access my academic responsibilities
+
+ Scenario: Login with valid credentials
+ Given the lecturer has an active account
+ And the lecturer is on the login page
+ When the lecturer enters a valid email and password
+ And clicks the login button
+ Then the lecturer should access the lecturer dashboard
+
+ Scenario: Login with an incorrect password
+ Given the lecturer has an active account
+ And the lecturer is on the login page
+ When the lecturer enters a valid email and incorrect password
+ And clicks the login button
+ Then the system should reject the login
+ And display an error message
+
+ Scenario: Login with an unregistered email
+ Given the lecturer is on the login page
+ When the lecturer enters an unregistered email and password
+ And clicks the login button
+ Then the system should reject the login
+ And display an appropriate error message
+
+ Scenario: Login with empty fields
+ Given the lecturer is on the login page
+ When the lecturer submits the login form without credentials
+ Then the system should display validation messages
+
+ Scenario: Login with a deactivated account
+ Given the lecturer account is deactivated
+ When the lecturer attempts to log in
+ Then the system should deny access
+ And display an account deactivated message
+    2. Feature: Lecturer Logout
+
+ As a lecturer
+ I want to log out of the system
+ So that I can protect my account
+
+ Scenario: Successfully log out
+ Given the lecturer is logged in
+ When the lecturer clicks the logout button
+ Then the lecturer should be logged out
+ And the system should redirect to the login page
+
+ Scenario: Access dashboard after logout
+    Given the lecturer has logged out
+    When the lecturer attempts to access the lecturer dashboard
+    Then the system should deny access
+    And redirect to the login page
+    3. Feature: Lecturer Dashboard
+
+ As a lecturer
+ I want to view my dashboard
+ So that I can monitor my teaching activities
+
+ Scenario: Successfully access lecturer dashboard
+ Given the lecturer is logged in
+ When the lecturer opens the dashboard
+ Then the system should display the lecturer dashboard
+
+ Scenario: View assigned courses
+ Given the lecturer is logged in
+ And courses have been assigned to the lecturer
+ When the lecturer opens the dashboard
+ Then the system should display the assigned courses
+
+ Scenario: View total students
+ Given the lecturer is logged in
+ And students are registered in the lecturer's courses
+ When the lecturer opens the dashboard
+ Then the system should display the total number of students
+
+ Scenario: View upcoming examinations
+ Given the lecturer is logged in
+ And examination schedules are available
+ When the lecturer opens the dashboard
+ Then the system should display upcoming examinations
+    4. Feature: Lecturer Assigned Courses
+
+ As a lecturer
+ I want to view my assigned courses
+ So that I know the courses I am responsible for teaching
+
+ Scenario: View all assigned courses
+ Given the lecturer is logged in
+ And courses have been assigned to the lecturer
+ When the lecturer opens the assigned courses page
+ Then the system should display all assigned courses
+
+ Scenario: View course details
+ Given the lecturer is logged in
+ And the lecturer has an assigned course
+ When the lecturer selects the course
+ Then the system should display the course name
+ And course code
+ And course description
+ And academic level
+    And semester
+
+  Scenario: View courses when none are assigned
+    Given the lecturer is logged in
+    And no courses have been assigned
+    When the lecturer opens the assigned courses page
+    Then the system should display a no assigned courses message
+
+  Scenario: Access an unassigned course
+    Given the lecturer is logged in
+    And a course is not assigned to the lecturer
+    When the lecturer attempts to access the course
+    Then the system should deny access
+    5. Feature: View Students in Assigned Courses
+
+ As a lecturer
+ I want to view students enrolled in my courses
+ So that I can monitor the students I teach
+
+ Scenario: View enrolled students
+ Given the lecturer is logged in
+ And students are registered in an assigned course
+ When the lecturer opens the course student list
+ Then the system should display all enrolled students
+
+ Scenario: Search for a student
+ Given the lecturer is viewing the course student list
+ When the lecturer searches using a student ID
+ Then the system should display the matching student
+
+ Scenario: Search for a nonexistent student
+ Given the lecturer is viewing the course student list
+ When the lecturer searches using an unknown student ID
+ Then the system should display a student not found message
+
+ Scenario: View student details
+ Given the lecturer is viewing the course student list
+ And a student is enrolled in the assigned course
+ When the lecturer selects the student
+ Then the system should display the permitted student information
+
+ Scenario: View students when a course has no enrollments
+ Given the lecturer has an assigned course
+ And no students are registered in that course
+ When the lecturer opens the course student list
+ Then the system should display a no enrolled students message
+    6. Feature: Student Attendance Management
+
+ As a lecturer
+ I want to record student attendance
+ So that I can monitor class participation
+
+  Scenario: Successfully record student attendance
+    Given the lecturer is logged in
+    And the lecturer has an assigned course
+    And students are enrolled in the course
+    When the lecturer marks students as present or absent
+    And submits the attendance record
+    Then the system should save the attendance records
+    And display a success message
+
+  Scenario: Record attendance for a specific date
+    Given the lecturer is logged in
+    And students are enrolled in an assigned course
+    When the lecturer selects an attendance date
+    And records student attendance
+    Then the system should save attendance for the selected date
+
+  Scenario: Submit attendance without selecting a status
+    Given the lecturer is recording attendance
+    When the lecturer submits attendance with an unmarked student
+    Then the system should display a validation message
+    And prevent incomplete attendance submission
+
+  Scenario: Update an existing attendance record
+    Given attendance has already been recorded
+    And the lecturer is authorised to make corrections
+    When the lecturer corrects a student's attendance status
+    And saves the changes
+    Then the system should update the attendance record
+
+  Scenario: Record attendance for an unassigned course
+    Given the lecturer is logged in
+    And the course is not assigned to the lecturer
+    When the lecturer attempts to record attendance
+    Then the system should deny the operation
+
+  Scenario: Record attendance twice for the same session
+    Given attendance has already been recorded for a class session
+    When the lecturer attempts to submit another attendance record
+    Then the system should prevent duplicate attendance records
+    7. Feature: View Attendance Records
+
+ As a lecturer
+ I want to view attendance records
+ So that I can monitor student participation
+
+ Scenario: View attendance for an assigned course
+ Given the lecturer is logged in
+ And attendance records exist
+ When the lecturer opens the attendance page
+ Then the system should display attendance records
+
+ Scenario: View attendance for a specific student
+    Given the lecturer is viewing attendance records
+    When the lecturer selects a student
+    Then the system should display that student's attendance history
+
+  Scenario: View attendance percentage
+    Given attendance records exist
+    When the lecturer opens the attendance report
+    Then the system should calculate and display attendance percentages
+
+  Scenario: Filter attendance by date
+    Given attendance records exist
+    When the lecturer selects a date range
+    Then the system should display attendance records within that period
+
+  Scenario: View attendance for an unassigned course
+    Given the lecturer is logged in
+    When the lecturer attempts to view attendance for an unassigned course
+    Then the system should deny access
+    8. Feature: Student Examination Marks
+
+ As a lecturer
+ I want to enter student examination marks
+ So that students' academic performance can be evaluated
+
+ Scenario: Successfully enter student marks
+ Given the lecturer is logged in
+ And the lecturer has an assigned course
+ And students are enrolled in the course
+ When the lecturer enters valid marks for the students
+ And submits the marks
+ Then the system should save the marks
+ And display a success message
+
+ Scenario: Enter marks above the maximum allowed score
+ Given the lecturer is entering student marks
+ When the lecturer enters a mark greater than 100
+ And submits the marks
+ Then the system should reject the mark
+ And display a validation message
+
+ Scenario: Enter negative marks
+ Given the lecturer is entering student marks
+ When the lecturer enters a negative mark
+ And submits the marks
+ Then the system should reject the mark
+
+ Scenario: Enter marks for an unregistered student
+ Given the lecturer is logged in
+ When the lecturer attempts to enter marks for a student not enrolled in the course
+ Then the system should reject the marks
+
+ Scenario: Submit marks with missing information
+    Given the lecturer is entering student marks
+    When the lecturer leaves a required mark field empty
+    And submits the marks
+    Then the system should display a validation error
+
+  Scenario: Update previously entered marks
+    Given marks have already been entered for a student
+    And the lecturer is authorized to make corrections
+    When the lecturer updates the student's marks
+    And saves the changes
+    Then the system should update the marks
+
+  Scenario: Enter marks for an unassigned course
+    Given the lecturer is logged in
+    And the course is not assigned to the lecturer
+    When the lecturer attempts to enter marks
+    Then the system should deny the operation
+    9. Feature: Student Grade Calculation
+
+ As a lecturer
+ I want the system to calculate student grades
+ So that academic performance can be evaluated accurately
+
+ Scenario: Calculate a student's total marks
+ Given the lecturer has entered valid continuous assessment and examination marks
+ When the system calculates the student's total marks
+ Then the system should display the correct total
+
+ Scenario: Calculate a student's grade
+ Given a student's total marks have been calculated
+ When the system applies the university grading scale
+ Then the system should assign the correct grade
+
+ Scenario: Calculate grades for all students in a course
+ Given valid marks exist for all students in an assigned course
+ When the lecturer requests grade calculation
+ Then the system should calculate grades for all enrolled students
+
+ Scenario: Reject marks outside the permitted range
+ Given the lecturer is entering assessment marks
+ When a mark falls outside the permitted range
+ Then the system should reject the invalid mark
+ And prevent incorrect grade calculation
+    10. Feature: Examination Results Management
+
+ As a lecturer
+ I want to submit examination results
+ So that students can access their academic performance
+
+ Scenario: Successfully submit examination results
+ Given the lecturer has entered all required student marks
+ When the lecturer submits the examination results
+    Then the system should save the submitted results
+    And display a submission confirmation
+
+  Scenario: Submit incomplete examination results
+    Given the lecturer is preparing examination results
+    When the lecturer submits results with missing student marks
+    Then the system should reject the incomplete submission
+
+  Scenario: Submit results for an unassigned course
+    Given the lecturer is logged in
+    And the course is not assigned to the lecturer
+    When the lecturer attempts to submit results
+    Then the system should deny the submission
+
+  Scenario: Edit results before final submission
+    Given the lecturer has entered examination marks
+    And the results have not been finally submitted
+    When the lecturer corrects a student's marks
+    Then the system should save the corrected marks
+
+  Scenario: Prevent unauthorized changes to approved results
+    Given examination results have been approved
+    When the lecturer attempts to modify the results without authorization
+    Then the system should deny the modification
+    11. Feature: Course Material Management
+
+ As a lecturer
+ I want to upload course materials
+ So that students can access learning resources
+
+ Scenario: Successfully upload course material
+ Given the lecturer is logged in
+ And the lecturer has an assigned course
+ When the lecturer selects a valid course material
+ And uploads the material
+ Then the system should save the material
+ And make it available to enrolled students
+
+ Scenario: Upload an unsupported file format
+ Given the lecturer is on the course materials page
+ When the lecturer uploads an unsupported file format
+ Then the system should reject the upload
+ And display an error message
+
+ Scenario: Upload a file exceeding the maximum size
+ Given the lecturer is uploading course material
+ When the lecturer selects a file larger than the permitted size
+ Then the system should reject the upload
+
+ Scenario: Upload material without selecting a course
+ Given the lecturer is on the course materials page
+ When the lecturer attempts to upload material without selecting a course
+    Then the system should request a course selection
+
+  Scenario: Delete uploaded course material
+    Given course material exists
+    And the lecturer is authorized to delete it
+    When the lecturer deletes the material
+    And confirms the deletion
+    Then the system should remove the material from the course
+    12. Feature: View Uploaded Course Materials
+
+ As a lecturer
+ I want to view uploaded course materials
+ So that I can manage my teaching resources
+
+ Scenario: View all uploaded materials
+ Given the lecturer is logged in
+ And course materials have been uploaded
+ When the lecturer opens the materials page
+ Then the system should display uploaded materials
+
+ Scenario: View materials for a specific course
+ Given the lecturer has multiple assigned courses
+ When the lecturer selects a course
+ Then the system should display materials for that course
+
+ Scenario: View materials when none exist
+ Given the lecturer has an assigned course
+ And no materials have been uploaded
+ When the lecturer opens the materials page
+ Then the system should display a no materials available message
+    13. Feature: Assignment Management
+
+ As a lecturer
+ I want to create and manage assignments
+ So that students can complete academic exercises
+
+ Scenario: Successfully create an assignment
+ Given the lecturer is logged in
+ And the lecturer has an assigned course
+ When the lecturer enters valid assignment details
+ And publishes the assignment
+ Then the system should make the assignment available to enrolled students
+
+ Scenario: Create an assignment without a title
+ Given the lecturer is creating an assignment
+ When the lecturer submits the assignment without a title
+ Then the system should reject the assignment
+ And display a validation error
+
+ Scenario: Set an assignment deadline
+ Given the lecturer is creating an assignment
+ When the lecturer enters a valid submission deadline
+    And publishes the assignment
+    Then the system should save the deadline
+
+  Scenario: Update an assignment
+    Given an assignment exists
+    When the lecturer updates its details
+    And saves the changes
+    Then the system should display the updated assignment
+
+  Scenario: Delete an assignment
+    Given an assignment exists
+    When the lecturer deletes the assignment
+    And confirms the deletion
+    Then the system should remove the assignment from the course
+    14. Feature: Assignment Submission Review
+
+ As a lecturer
+ I want to review student assignment submissions
+ So that I can evaluate students' work
+
+ Scenario: View submitted assignments
+ Given the lecturer is logged in
+ And students have submitted assignments
+ When the lecturer opens the assignment submissions page
+ Then the system should display submitted assignments
+
+ Scenario: View an individual submission
+ Given a student has submitted an assignment
+ When the lecturer opens the student's submission
+ Then the system should display the submitted work
+
+ Scenario: Grade a submitted assignment
+ Given a student has submitted an assignment
+ When the lecturer enters a valid assignment score
+ And saves the grade
+ Then the system should save the assignment grade
+
+ Scenario: Reject an invalid assignment score
+ Given the lecturer is grading an assignment
+ When the lecturer enters a score greater than the maximum allowed mark
+ Then the system should reject the score
+
+ Scenario: View late submissions
+ Given students have submitted assignments after the deadline
+ When the lecturer filters submissions by late status
+ Then the system should display late submissions
+    15. Feature: Lecturer Examination Timetable
+
+ As a lecturer
+ I want to view examination schedules
+ So that I can prepare for examination activities
+
+  Scenario: View examination timetable
+    Given the lecturer is logged in
+    And an examination timetable has been published
+    When the lecturer opens the examination timetable
+    Then the system should display examination dates
+    And examination times
+    And examination venues
+
+  Scenario: View timetable before publication
+    Given the lecturer is logged in
+    And no examination timetable has been published
+    When the lecturer opens the timetable page
+    Then the system should display a timetable unavailable message
+
+  Scenario: View examinations for assigned courses
+    Given the lecturer has assigned courses
+    And examination schedules exist
+    When the lecturer views their examination schedule
+    Then the system should display examinations for assigned courses
+    16. Feature: Lecturer Communication
+
+ As a lecturer
+ I want to communicate with my students
+ So that I can provide academic information
+
+ Scenario: Send an announcement to enrolled students
+ Given the lecturer is logged in
+ And the lecturer has an assigned course
+ When the lecturer writes a valid announcement
+ And sends it to enrolled students
+ Then the system should deliver the announcement to the intended students
+
+ Scenario: Send an empty announcement
+ Given the lecturer is on the announcement page
+ When the lecturer attempts to send an empty announcement
+ Then the system should reject the announcement
+
+ Scenario: View student questions or messages
+ Given students have sent messages to the lecturer
+ When the lecturer opens the messages page
+ Then the system should display received messages
+
+ Scenario: Reply to a student message
+ Given the lecturer has received a student message
+ When the lecturer enters a valid reply
+ And sends the reply
+ Then the system should deliver the response to the student
+    17. Feature: Student Academic Performance Monitoring
+
+ As a lecturer
+ I want to monitor student academic performance
+ So that I can identify students who need academic support
+
+  Scenario: View student performance in an assigned course
+    Given the lecturer is logged in
+    And student marks are available
+    When the lecturer opens the course performance page
+    Then the system should display student performance records
+
+  Scenario: Identify students with low marks
+    Given student examination marks are available
+    When the lecturer filters students by low performance
+    Then the system should display students below the specified performance threshold
+
+  Scenario: View course performance statistics
+    Given marks exist for students in an assigned course
+    When the lecturer requests course performance statistics
+    Then the system should display the average course score
+    And the highest score
+    And the lowest score
+
+  Scenario: View performance for an unassigned course
+    Given the lecturer is logged in
+    When the lecturer attempts to view performance for an unassigned course
+    Then the system should deny access
+    18. Feature: Lecturer Profile Management
+
+ As a lecturer
+ I want to view and update my profile
+ So that my personal information remains accurate
+
+ Scenario: View lecturer profile
+ Given the lecturer is logged in
+ When the lecturer opens the profile page
+ Then the system should display the lecturer's personal information
+
+ Scenario: Update lecturer phone number
+ Given the lecturer is logged in
+ When the lecturer updates their phone number
+ And saves the changes
+ Then the system should update the lecturer profile
+
+ Scenario: Update profile with invalid information
+ Given the lecturer is editing their profile
+ When the lecturer enters invalid information
+ And saves the changes
+ Then the system should reject the invalid information
+ And display a validation message
+
+ Scenario: Attempt to change restricted information
+ Given the lecturer is editing their profile
+ When the lecturer attempts to change a restricted staff record
+ Then the system should deny the modification
+    19. Feature: Lecturer Password Management
+
+ As a lecturer
+ I want to change my password
+ So that I can maintain the security of my account
+
+ Scenario: Successfully change password
+ Given the lecturer is logged in
+ When the lecturer enters the correct current password
+ And enters a valid new password
+ And confirms the new password
+ And submits the form
+ Then the system should update the password
+ And display a success message
+
+ Scenario: Change password with incorrect current password
+ Given the lecturer is logged in
+ When the lecturer enters an incorrect current password
+ And submits the form
+ Then the system should reject the password change
+
+ Scenario: New passwords do not match
+ Given the lecturer is on the change password page
+ When the lecturer enters different new passwords
+ And submits the form
+ Then the system should display a password mismatch message
+    20. Feature: Lecturer Access Control
+
+  As a lecturer
+  I want to access only authorized system functions
+  So that university information remains secure
+
+  Scenario: Access lecturer dashboard
+    Given the lecturer is logged in
+    When the lecturer opens the lecturer dashboard
+    Then the system should grant access
+
+  Scenario: Student attempts to access lecturer functions
+    Given a student is logged in
+    When the student attempts to access the lecturer dashboard
+    Then the system should deny access
+
+  Scenario: Lecturer attempts to access administrator functions
+    Given the lecturer is logged in
+    When the lecturer attempts to access administrator functions
+    Then the system should deny access
+
+  Scenario: Lecturer attempts to access another lecturer's restricted course
+    Given the lecturer is logged in
+    And another lecturer owns the course
+    When the lecturer attempts to access that restricted course
+    Then the system should deny access
+
+  Scenario: Lecturer session expires
+    Given the lecturer is logged in
+    And the lecturer session has expired
+    When the lecturer attempts to access a protected page
+    Then the system should redirect the lecturer to the login page

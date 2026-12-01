@@ -61,6 +61,7 @@ import {
   STUDENT_ACCOUNTS,
   scoreToGrade,
 } from './school-data';
+import { BackendSnapshot, loadBackendSnapshot, mapApiAccount, schoolApi } from './school-api';
 
 interface SchoolContextValue {
   isHydrated: boolean;
@@ -72,9 +73,8 @@ interface SchoolContextValue {
     email: string,
     password: string,
     expectedRole?: UserRole
-  ) => { ok: boolean; error?: string; role?: UserRole };
-  loginAsRole: (role: UserRole) => void;
-  logout: () => void;
+  ) => Promise<{ ok: boolean; error?: string; role?: UserRole }>;
+  logout: () => Promise<void>;
   expireSession: () => void;
   completeForcedPasswordChange: (
     newPassword: string,
@@ -111,7 +111,7 @@ interface SchoolContextValue {
   settings: AcademicSettings;
 
   submitAssignment: (assignmentId: string, note: string) => void;
-  registerCourse: (courseId: string) => { ok: boolean; error?: string };
+  registerCourse: (courseId: string) => Promise<{ ok: boolean; error?: string }>;
   dropCourse: (courseId: string) => void;
   requestCourseChange: (courseId: string, type: 'Add Course' | 'Drop Course', reason: string) => void;
   gradeAssignment: (
@@ -126,16 +126,16 @@ interface SchoolContextValue {
     date: string,
     entries: { studentId: string; status: AttendanceStatus | '' }[],
     mode: 'new' | 'update'
-  ) => { ok: boolean; error?: string };
+  ) => Promise<{ ok: boolean; error?: string }>;
   saveStudentMark: (
     courseId: string,
     studentId: string,
     caRaw: string,
     examRaw: string
-  ) => { ok: boolean; error?: string };
-  calculateCourseGrades: (courseId: string) => { ok: boolean; error?: string; count?: number };
-  submitCourseResults: (courseId: string) => { ok: boolean; error?: string };
-  approveCourseResults: (courseId: string) => void;
+  ) => Promise<{ ok: boolean; error?: string }>;
+  calculateCourseGrades: (courseId: string) => Promise<{ ok: boolean; error?: string; count?: number }>;
+  submitCourseResults: (courseId: string) => Promise<{ ok: boolean; error?: string }>;
+  approveCourseResults: (courseId: string) => Promise<{ ok: boolean; error?: string }>;
   uploadCourseMaterial: (payload: {
     courseId: string;
     title: string;
@@ -170,7 +170,7 @@ interface SchoolContextValue {
   }) => { ok: boolean; error?: string };
   replyToStudentMessage: (messageId: string, replyText: string) => { ok: boolean; error?: string };
 
-  addDirectoryMember: (member: Omit<DirectoryMember, 'id'>) => { ok: boolean; error?: string };
+  addDirectoryMember: (member: Omit<DirectoryMember, 'id'>) => Promise<{ ok: boolean; error?: string }>;
   updateDirectoryMember: (
     memberId: string,
     updates: {
@@ -180,11 +180,11 @@ interface SchoolContextValue {
       programOrTitle: string;
       yearOrTenure: string;
     }
-  ) => { ok: boolean; error?: string };
-  updateMemberStatus: (memberId: string, status: DirectoryMember['status']) => { ok: boolean; error?: string };
+  ) => Promise<{ ok: boolean; error?: string }>;
+  updateMemberStatus: (memberId: string, status: DirectoryMember['status']) => Promise<{ ok: boolean; error?: string }>;
   removeMember: (memberId: string) => { ok: boolean; error?: string };
 
-  addCourse: (course: Omit<Course, 'id' | 'enrolled'>) => { ok: boolean; error?: string };
+  addCourse: (course: Omit<Course, 'id' | 'enrolled'>) => Promise<{ ok: boolean; error?: string }>;
   updateCourseDetails: (
     courseId: string,
     updates: {
@@ -196,9 +196,9 @@ interface SchoolContextValue {
       capacity: number;
       level: string;
     }
-  ) => { ok: boolean; error?: string };
+  ) => Promise<{ ok: boolean; error?: string }>;
   deleteCourse: (courseId: string) => { ok: boolean; error?: string };
-  assignLecturerToCourse: (courseId: string, lecturerId: string) => { ok: boolean; error?: string };
+  assignLecturerToCourse: (courseId: string, lecturerId: string) => Promise<{ ok: boolean; error?: string }>;
 
   createDepartment: (payload: {
     code: string;
@@ -233,12 +233,12 @@ interface SchoolContextValue {
     role: string;
     department: string;
     titleOrProgram: string;
-  }) => { ok: boolean; error?: string };
+  }) => Promise<{ ok: boolean; error?: string }>;
   assignUserRole: (accountId: string, role: string) => { ok: boolean; error?: string };
-  setAccountStatus: (accountId: string, status: 'Active' | 'Deactivated') => {
+  setAccountStatus: (accountId: string, status: 'Active' | 'Deactivated') => Promise<{
     ok: boolean;
     error?: string;
-  };
+  }>;
   initiateUserPasswordReset: (identifier: string) => { ok: boolean; error?: string };
   requirePasswordChangeNextLogin: (identifier: string) => { ok: boolean; error?: string };
 
@@ -247,7 +247,7 @@ interface SchoolContextValue {
   updateStudentProfile: (
     studentId: string,
     updates: { fullName: string; phone: string; address: string; emergencyContact: string }
-  ) => { ok: boolean; error?: string };
+  ) => Promise<{ ok: boolean; error?: string }>;
   updateLecturerProfile: (
     lecturerId: string,
     updates: { fullName: string; phone: string; officeLocation: string; specialization: string }
@@ -271,7 +271,10 @@ interface SchoolContextValue {
     purpose: string;
   }) => { ok: boolean; error?: string };
   resolveTranscriptRequest: (requestId: string, status: TranscriptRequest['status']) => void;
-  toggleAcademicSetting: (key: 'registrationOpen' | 'examTimetablePublished' | 'resultsPublished') => void;
+  toggleAcademicSetting: (key: 'registrationOpen' | 'examTimetablePublished' | 'resultsPublished') => Promise<{
+    ok: boolean;
+    error?: string;
+  }>;
   updateSystemSettings: (updates: {
     maxCourseLoadCredits: number;
     maxUploadSizeMb: number;
@@ -279,7 +282,10 @@ interface SchoolContextValue {
     defaultTuitionFcfa: number;
     academicEmailDomain: string;
   }) => { ok: boolean; error?: string };
-  updateExamSlot: (examId: string, updates: { date: string; time: string; venue: string }) => void;
+  updateExamSlot: (examId: string, updates: { date: string; time: string; venue: string }) => Promise<{
+    ok: boolean;
+    error?: string;
+  }>;
   resetDemoData: () => void;
 }
 
@@ -287,6 +293,10 @@ const STORAGE_KEY_USER = 'group10_academy_user_v6';
 const STORAGE_KEY_STATE = 'group10_academy_state_v6';
 
 const SUPPORTED_MATERIAL_EXTENSIONS = ['.pdf', '.txt', '.docx', '.pptx', '.zip'];
+
+function backendErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
 
 interface PersistedState {
   userAccounts: AuthAccount[];
@@ -539,56 +549,91 @@ function unenrollStudentInState(
 }
 
 export function SchoolProvider({ children }: { children: React.ReactNode }) {
-  const isHydrated = useSyncExternalStore(
+  const clientHydrated = useSyncExternalStore(
     emptySubscribe,
     () => true,
     () => false
   );
+  const [sessionReady, setSessionReady] = useState(false);
+  const isHydrated = clientHydrated && sessionReady;
   const [currentUser, setCurrentUser] = useState<AuthAccount | null>(null);
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState(false);
   const [state, setState] = useState<PersistedState>(DEFAULT_STATE);
 
   useEffect(() => {
     let active = true;
-    Promise.resolve().then(() => {
-      if (!active) return;
+    const hydrate = async () => {
       try {
-        const savedUser =
-          sessionStorage.getItem(STORAGE_KEY_USER) || localStorage.getItem(STORAGE_KEY_USER);
-        if (savedUser) {
-          const parsed = JSON.parse(savedUser) as AuthAccount;
-          if (parsed && parsed.role) {
-            setCurrentUser(parsed);
-          }
-        }
         const savedState = localStorage.getItem(STORAGE_KEY_STATE);
         if (savedState) {
           const parsedState = JSON.parse(savedState) as Partial<PersistedState>;
-          setState((prev) => ({
-            ...prev,
-            ...parsedState,
-            userAccounts: parsedState.userAccounts || ALL_ACCOUNTS,
-            settings: { ...INITIAL_SETTINGS, ...(parsedState.settings || {}) },
-            passwordsByEmail: { ...DEFAULT_PASSWORDS, ...(parsedState.passwordsByEmail || {}) },
-            profiles: { ...INITIAL_PROFILES, ...(parsedState.profiles || {}) },
-            lecturerProfiles: {
-              ...INITIAL_LECTURER_PROFILES,
-              ...(parsedState.lecturerProfiles || {}),
-            },
-            courseResultStatuses: {
-              ...INITIAL_RESULT_STATUSES,
-              ...(parsedState.courseResultStatuses || {}),
-            },
-          }));
+          if (active) {
+            setState((prev) => ({
+              ...prev,
+              ...parsedState,
+              userAccounts: parsedState.userAccounts || ALL_ACCOUNTS,
+              settings: { ...INITIAL_SETTINGS, ...(parsedState.settings || {}) },
+              passwordsByEmail: { ...DEFAULT_PASSWORDS, ...(parsedState.passwordsByEmail || {}) },
+              profiles: { ...INITIAL_PROFILES, ...(parsedState.profiles || {}) },
+              lecturerProfiles: {
+                ...INITIAL_LECTURER_PROFILES,
+                ...(parsedState.lecturerProfiles || {}),
+              },
+              courseResultStatuses: {
+                ...INITIAL_RESULT_STATUSES,
+                ...(parsedState.courseResultStatuses || {}),
+              },
+            }));
+          }
         }
       } catch {
         // Ignore corrupted local storage
       }
-    });
+
+      try {
+        const apiUser = mapApiAccount(await schoolApi.currentUser());
+        const snapshot = await loadBackendSnapshot(apiUser);
+        if (active) {
+          setState((prev) => ({
+            ...prev,
+            ...snapshot,
+            settings: { ...prev.settings, ...(snapshot.settings || {}) },
+          }));
+          setCurrentUser(apiUser);
+        }
+      } catch {
+        // A missing or expired backend session leaves the user signed out.
+      } finally {
+        if (active) {
+          try {
+            sessionStorage.removeItem(STORAGE_KEY_USER);
+            localStorage.removeItem(STORAGE_KEY_USER);
+          } catch {
+            // Ignore storage errors
+          }
+          setSessionReady(true);
+        }
+      }
+    };
+    void hydrate();
+
     return () => {
       active = false;
     };
   }, []);
+
+  const applyBackendSnapshot = (snapshot: BackendSnapshot) => {
+    setState((prev) => ({
+      ...prev,
+      ...snapshot,
+      settings: { ...prev.settings, ...(snapshot.settings || {}) },
+    }));
+  };
+
+  const refreshBackendSnapshot = async (user: AuthAccount | null = currentUser) => {
+    if (!user) throw new Error('Please sign in before using this feature.');
+    applyBackendSnapshot(await loadBackendSnapshot(user));
+  };
 
   const persistState = (updater: (prev: PersistedState) => PersistedState) => {
     setState((prev) => {
@@ -618,66 +663,36 @@ export function SchoolProvider({ children }: { children: React.ReactNode }) {
     currentUser && state.forcePasswordResetByEmail[currentUser.email.toLowerCase()]
   );
 
-  const login = (email: string, password: string, expectedRole?: UserRole) => {
-    const normalizedEmail = email.trim().toLowerCase();
-    const account = state.userAccounts.find((a) => a.email.toLowerCase() === normalizedEmail);
-    if (!account) {
-      return { ok: false, error: 'No institutional account found for that email address.' };
-    }
-
-    const dirMatch = state.directory.find((d) => d.email.toLowerCase() === normalizedEmail);
-    if (account.status === 'Deactivated' || dirMatch?.status === 'Deactivated') {
+  const login = async (email: string, password: string, expectedRole?: UserRole) => {
+    try {
+      const response = await schoolApi.login(email.trim().toLowerCase(), password, expectedRole);
+      const account = mapApiAccount(response.user);
+      const snapshot = await loadBackendSnapshot(account);
+      setSessionExpiredNotice(false);
+      setCurrentUser(account);
+      applyBackendSnapshot(snapshot);
+      persistState((prev) => ({
+        ...prev,
+        auditLogs: [
+          makeAudit(account, 'USER_LOGIN', account.institutionalId, `Signed into ${account.role} portal.`),
+          ...prev.auditLogs,
+        ],
+      }));
+      return { ok: true, role: account.role };
+    } catch (error) {
+      try {
+        await schoolApi.logout();
+      } catch {
+        // A failed login leaves the local interface signed out.
+      }
       return {
         ok: false,
-        error:
-          'Account deactivated: your institutional access has been suspended. Contact Academic Administration.',
+        error: backendErrorMessage(error, 'Unable to sign in to the local backend.'),
       };
-    }
-
-    const storedPassword = state.passwordsByEmail[normalizedEmail] ?? account.password;
-    if (storedPassword !== password) {
-      return { ok: false, error: 'Incorrect password. Please check your credentials and try again.' };
-    }
-    if (expectedRole && account.role !== expectedRole) {
-      return {
-        ok: false,
-        error: `This account is registered under the ${account.role} portal, not ${expectedRole}.`,
-      };
-    }
-    setSessionExpiredNotice(false);
-    setCurrentUser(account);
-    persistState((prev) => ({
-      ...prev,
-      auditLogs: [
-        makeAudit(account, 'USER_LOGIN', account.institutionalId, `Signed into ${account.role} portal.`),
-        ...prev.auditLogs,
-      ],
-    }));
-    try {
-      sessionStorage.setItem(STORAGE_KEY_USER, JSON.stringify(account));
-      localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(account));
-    } catch {
-      // Ignore storage errors
-    }
-    return { ok: true, role: account.role };
-  };
-
-  const loginAsRole = (role: UserRole) => {
-    const account =
-      state.userAccounts.find((a) => a.role === role && a.status !== 'Deactivated') ||
-      DEMO_ACCOUNTS.find((a) => a.role === role);
-    if (!account) return;
-    setSessionExpiredNotice(false);
-    setCurrentUser(account);
-    try {
-      sessionStorage.setItem(STORAGE_KEY_USER, JSON.stringify(account));
-      localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(account));
-    } catch {
-      // Ignore storage errors
     }
   };
 
-  const logout = () => {
+  const logout = async () => {
     if (currentUser) {
       const actor = currentUser;
       persistState((prev) => ({
@@ -695,11 +710,16 @@ export function SchoolProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore storage errors
     }
+    try {
+      await schoolApi.logout();
+    } catch {
+      // Keep the local interface signed out even if the backend is unavailable.
+    }
   };
 
   const expireSession = () => {
     setSessionExpiredNotice(true);
-    logout();
+    void logout();
   };
 
   const clearSessionExpiredNotice = () => {
@@ -758,76 +778,16 @@ export function SchoolProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  const registerCourse = (courseId: string) => {
-    if (!state.settings.registrationOpen) {
-      return {
-        ok: false,
-        error: 'Course registration is currently closed by the Office of the Registrar.',
-      };
+  const registerCourse = async (courseId: string) => {
+    if (currentUser?.role !== 'student') return { ok: false, error: 'Sign in as a student to register for a course.' };
+    try {
+      await schoolApi.studentEnroll(courseId);
+      await refreshBackendSnapshot(currentUser);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: backendErrorMessage(error, 'Could not register for this course.') };
     }
-    const course = state.courses.find((c) => c.id === courseId);
-    if (!course) return { ok: false, error: 'Course not found.' };
-
-    const activeIds = state.studentCourseIdsByStudent[activeStudentId] || [];
-    if (activeIds.includes(courseId)) {
-      return { ok: false, error: `Duplicate registration: you are already registered in ${course.code}.` };
-    }
-
-    const studentYear = currentUser?.yearLevel || 3;
-    if (course.minYear && studentYear < course.minYear) {
-      return {
-        ok: false,
-        error: `Not eligible for ${course.code}: ${course.eligibilityNote || `Requires Year ${course.minYear} standing.`}`,
-      };
-    }
-
-    if (course.enrolled >= course.capacity) {
-      return { ok: false, error: `${course.code} has reached full seat capacity.` };
-    }
-
-    const studentName = currentUser?.name || 'Steve';
-    const institutionalId = currentUser?.institutionalId || 'STU-2026-0419';
-
-    const regRecord: EnrollmentRequest = {
-      id: `reg-${Date.now()}`,
-      studentId: institutionalId,
-      studentName,
-      courseCode: course.code,
-      courseTitle: course.title,
-      requestType: 'Add Course',
-      submittedDate: 'Nov 16, 2026',
-      reason: 'Self-service course registration for Semester 1.',
-      status: 'Registered',
-    };
-
-    const notice: NotificationItem = {
-      id: `not-${Date.now()}`,
-      studentId: activeStudentId,
-      title: `Course Registered: ${course.code}`,
-      message: `You are now enrolled in ${course.title} (${course.schedule}, ${course.room}).`,
-      category: 'Academic',
-      date: 'Nov 16, 2026 · Just now',
-      read: false,
-    };
-
-    persistState((prev) => {
-      const enrolledState = enrollStudentInState(
-        prev,
-        course,
-        activeStudentId,
-        studentName,
-        institutionalId
-      );
-      return {
-        ...enrolledState,
-        enrollmentRequests: [regRecord, ...enrolledState.enrollmentRequests],
-        notifications: [notice, ...enrolledState.notifications],
-      };
-    });
-
-    return { ok: true };
   };
-
   const dropCourse = (courseId: string) => {
     const course = state.courses.find((c) => c.id === courseId);
     if (!course) return;
@@ -989,330 +949,86 @@ export function SchoolProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  const submitCourseAttendance = (
+  const submitCourseAttendance = async (
     courseId: string,
     date: string,
     entries: { studentId: string; status: AttendanceStatus | '' }[],
     mode: 'new' | 'update'
   ) => {
-    if (!isCourseAssignedToCurrentLecturer(courseId)) {
-      return {
-        ok: false,
-        error: 'Access denied: you cannot record attendance for an unassigned course.',
-      };
+    if (currentUser?.role !== 'lecturer') return { ok: false, error: 'Sign in as a lecturer to record attendance.' };
+    if (!date.trim() || entries.length === 0 || entries.some((entry) => !entry.status)) {
+      return { ok: false, error: 'Select a date and mark every student before saving attendance.' };
     }
-    if (!date.trim()) {
-      return { ok: false, error: 'Please select a valid class session date.' };
+    try {
+      await schoolApi.submitAttendance(
+        courseId,
+        date,
+        mode === 'new' ? 'NEW' : 'UPDATE',
+        entries.map((entry) => ({ studentId: entry.studentId, status: entry.status.toUpperCase() }))
+      );
+      await refreshBackendSnapshot(currentUser);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: backendErrorMessage(error, 'Could not save attendance.') };
     }
-    if (entries.length === 0) {
-      return { ok: false, error: 'No enrolled students found for this course section.' };
-    }
-    if (entries.some((e) => !e.status)) {
-      return {
-        ok: false,
-        error: 'Incomplete register: please mark Present, Absent, Late, or Excused for every student.',
-      };
-    }
-
-    const sessionKey = `${courseId}::${date}`;
-    if (mode === 'new' && state.submittedAttendanceSessions.includes(sessionKey)) {
-      return {
-        ok: false,
-        error: `Duplicate submission prevented: attendance for this course on ${date} has already been recorded. Switch to Edit Record mode to update.`,
-      };
-    }
-
-    persistState((prev) => {
-      const nextAttendance = [...prev.attendance];
-      for (const item of entries) {
-        const status = item.status as AttendanceStatus;
-        const idx = nextAttendance.findIndex(
-          (a) => a.courseId === courseId && a.studentId === item.studentId && a.date === date
-        );
-        if (idx >= 0) {
-          nextAttendance[idx] = { ...nextAttendance[idx], status };
-        } else {
-          const member = prev.directory.find((d) => d.id === item.studentId);
-          const acct = STUDENT_ACCOUNTS.find((s) => s.id === item.studentId);
-          nextAttendance.push({
-            studentId: item.studentId,
-            studentName: member?.name || acct?.name || item.studentId,
-            institutionalId: member?.institutionalId || acct?.institutionalId || item.studentId,
-            courseId,
-            date,
-            status,
-          });
-        }
-      }
-
-      const nextSessions = prev.submittedAttendanceSessions.includes(sessionKey)
-        ? prev.submittedAttendanceSessions
-        : [...prev.submittedAttendanceSessions, sessionKey];
-
-      return {
-        ...prev,
-        attendance: nextAttendance,
-        submittedAttendanceSessions: nextSessions,
-      };
-    });
-
-    return { ok: true };
   };
-
-  const saveStudentMark = (
+  const saveStudentMark = async (
     courseId: string,
     studentId: string,
     caRaw: string,
     examRaw: string
   ) => {
-    if (!isCourseAssignedToCurrentLecturer(courseId)) {
-      return {
-        ok: false,
-        error: 'Operation denied: you are not assigned to enter marks for this course.',
-      };
-    }
-
-    const resultStatus = state.courseResultStatuses[courseId] || 'Draft';
-    if (resultStatus === 'Approved') {
-      return {
-        ok: false,
-        error:
-          'Modification denied: examination results for this course have already been approved and locked.',
-      };
-    }
-
-    const enrolledIds = state.studentCourseIdsByStudent[studentId] || [];
-    if (!enrolledIds.includes(courseId)) {
-      return {
-        ok: false,
-        error: 'Rejected: this student is not enrolled in the selected course.',
-      };
-    }
-
-    if (caRaw.trim() === '' || examRaw.trim() === '') {
-      return {
-        ok: false,
-        error: 'Validation error: both Continuous Assessment (CA) and Examination marks are required.',
-      };
-    }
-
-    const ca = Number(caRaw);
-    const exam = Number(examRaw);
-    if (!Number.isFinite(ca) || !Number.isFinite(exam)) {
+    if (currentUser?.role !== 'lecturer') return { ok: false, error: 'Sign in as a lecturer to enter marks.' };
+    if (!caRaw.trim() || !examRaw.trim()) return { ok: false, error: 'Enter both coursework and exam marks.' };
+    const caScore = Number(caRaw);
+    const examScore = Number(examRaw);
+    if (!Number.isFinite(caScore) || !Number.isFinite(examScore)) {
       return { ok: false, error: 'Enter valid numeric marks.' };
     }
-    if (ca < 0 || exam < 0) {
-      return { ok: false, error: 'Validation error: negative marks are not permitted.' };
+    try {
+      await schoolApi.saveMark(courseId, studentId, caScore, examScore);
+      await refreshBackendSnapshot(currentUser);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: backendErrorMessage(error, 'Unable to save marks.') };
     }
-    if (ca > 100 || exam > 100) {
-      return {
-        ok: false,
-        error: 'Validation error: marks cannot exceed the maximum allowed score of 100.',
-      };
+  };
+  const calculateCourseGrades = async (courseId: string) => {
+    if (currentUser?.role !== 'lecturer') {
+      return { ok: false, error: 'Sign in as a lecturer to view course grades.' };
     }
-
-    const total = Number((ca * 0.4 + exam * 0.6).toFixed(1));
-    const { letter, points } = scoreToGrade(total);
-    const course = state.courses.find((c) => c.id === courseId);
-    const dirStudent = state.directory.find((d) => d.id === studentId);
-    const acctStudent = STUDENT_ACCOUNTS.find((s) => s.id === studentId);
-
-    persistState((prev) => {
-      const existingIdx = prev.courseMarks.findIndex(
-        (m) => m.courseId === courseId && m.studentId === studentId
-      );
-      const nextMarks = [...prev.courseMarks];
-      const record: CourseMarkRecord = {
-        id:
-          existingIdx >= 0
-            ? nextMarks[existingIdx].id
-            : `mk-${courseId}-${studentId}-${Date.now()}`,
-        courseId,
-        courseCode: course?.code || courseId.toUpperCase(),
-        studentId,
-        studentName: dirStudent?.name || acctStudent?.name || 'Student',
-        institutionalId: dirStudent?.institutionalId || acctStudent?.institutionalId || studentId,
-        caScore: ca,
-        examScore: exam,
-        totalScore: total,
-        letterGrade: letter,
-        gradePoints: points,
-      };
-      if (existingIdx >= 0) {
-        nextMarks[existingIdx] = record;
-      } else {
-        nextMarks.push(record);
-      }
-
-      let nextGrades = prev.grades;
-      if (studentId === 'stu-0419' && course) {
-        const existsGrade = prev.grades.some((g) => g.courseCode === course.code);
-        if (existsGrade) {
-          nextGrades = prev.grades.map((g) =>
-            g.courseCode === course.code
-              ? {
-                  ...g,
-                  coursework: ca,
-                  finalExam: exam,
-                  currentPercent: total,
-                  letterGrade: letter,
-                  gradePoints: points,
-                }
-              : g
-          );
-        }
-      }
-
-      return {
-        ...prev,
-        courseMarks: nextMarks,
-        grades: nextGrades,
-      };
-    });
-
-    return { ok: true };
+    const calculatedCount = state.courseMarks.filter(
+      (mark) => mark.courseId === courseId && mark.caScore !== null && mark.examScore !== null
+    ).length;
+    try {
+      // Grade totals are calculated by the backend when each mark is saved.
+      await refreshBackendSnapshot(currentUser);
+      return { ok: true, count: calculatedCount };
+    } catch (error) {
+      return { ok: false, error: backendErrorMessage(error, 'Could not refresh calculated grades.') };
+    }
   };
 
-  const calculateCourseGrades = (courseId: string) => {
-    if (!isCourseAssignedToCurrentLecturer(courseId)) {
-      return {
-        ok: false,
-        error: 'Access denied: you cannot calculate grades for an unassigned course.',
-      };
+  const submitCourseResults = async (courseId: string) => {
+    if (currentUser?.role !== 'lecturer') return { ok: false, error: 'Sign in as a lecturer to submit results.' };
+    try {
+      await schoolApi.submitResults(courseId);
+      await refreshBackendSnapshot(currentUser);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: backendErrorMessage(error, 'Could not submit examination results.') };
     }
-
-    const records = state.courseMarks.filter((m) => m.courseId === courseId);
-    let calculatedCount = 0;
-
-    for (const r of records) {
-      if (r.caScore !== null && r.examScore !== null) {
-        if (r.caScore < 0 || r.caScore > 100 || r.examScore < 0 || r.examScore > 100) {
-          return {
-            ok: false,
-            error: `Invalid mark range detected for ${r.studentName}. Marks must be between 0 and 100.`,
-          };
-        }
-        calculatedCount += 1;
-      }
-    }
-
-    persistState((prev) => ({
-      ...prev,
-      courseMarks: prev.courseMarks.map((m) => {
-        if (m.courseId !== courseId || m.caScore === null || m.examScore === null) return m;
-        const total = Number((m.caScore * 0.4 + m.examScore * 0.6).toFixed(1));
-        const { letter, points } = scoreToGrade(total);
-        return {
-          ...m,
-          totalScore: total,
-          letterGrade: letter,
-          gradePoints: points,
-        };
-      }),
-    }));
-
-    return { ok: true, count: calculatedCount };
   };
-
-  const submitCourseResults = (courseId: string) => {
-    if (!isCourseAssignedToCurrentLecturer(courseId)) {
-      return {
-        ok: false,
-        error: 'Submission denied: you are not assigned to teach this course.',
-      };
+  const approveCourseResults = async (courseId: string) => {
+    if (currentUser?.role !== 'admin') return { ok: false, error: 'Sign in as an administrator to approve results.' };
+    try {
+      await schoolApi.approveResults(courseId);
+      await refreshBackendSnapshot(currentUser);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: backendErrorMessage(error, 'Could not approve examination results.') };
     }
-    const currentStatus = state.courseResultStatuses[courseId] || 'Draft';
-    if (currentStatus === 'Approved') {
-      return {
-        ok: false,
-        error: 'Modification denied: these examination results are already approved.',
-      };
-    }
-
-    const enrolledStudentIds = Object.entries(state.studentCourseIdsByStudent)
-      .filter(([, ids]) => ids.includes(courseId))
-      .map(([stuId]) => stuId);
-
-    if (enrolledStudentIds.length === 0) {
-      return {
-        ok: false,
-        error: 'Cannot submit results for a course with zero enrolled students.',
-      };
-    }
-
-    const missingStudentNames: string[] = [];
-    for (const stuId of enrolledStudentIds) {
-      const mark = state.courseMarks.find(
-        (m) => m.courseId === courseId && m.studentId === stuId
-      );
-      if (!mark || mark.caScore === null || mark.examScore === null) {
-        const stu =
-          state.directory.find((d) => d.id === stuId) ||
-          STUDENT_ACCOUNTS.find((s) => s.id === stuId);
-        missingStudentNames.push(stu?.name || stuId);
-      }
-    }
-
-    if (missingStudentNames.length > 0) {
-      return {
-        ok: false,
-        error: `Incomplete results rejected: missing CA/Exam marks for ${missingStudentNames.join(', ')}.`,
-      };
-    }
-
-    const course = state.courses.find((c) => c.id === courseId);
-    const now = Date.now();
-    const notifs: NotificationItem[] = enrolledStudentIds.map((stuId) => ({
-      id: `not-res-${now}-${stuId}`,
-      studentId: stuId,
-      title: `Examination Results Submitted (${course?.code || courseId})`,
-      message: `${currentUser?.name || 'Course Lecturer'} submitted final examination marks for ${course?.title || courseId}.`,
-      category: 'Academic',
-      date: 'Nov 16, 2026 · Just now',
-      read: false,
-    }));
-
-    persistState((prev) => ({
-      ...prev,
-      courseResultStatuses: {
-        ...prev.courseResultStatuses,
-        [courseId]: 'Submitted',
-      },
-      notifications: [...notifs, ...prev.notifications],
-      auditLogs: [
-        makeAudit(
-          currentUser,
-          'EXAM_RESULTS_SUBMITTED',
-          course?.code || courseId,
-          `Submitted complete examination results for ${enrolledStudentIds.length} students.`
-        ),
-        ...prev.auditLogs,
-      ],
-    }));
-
-    return { ok: true };
   };
-
-  const approveCourseResults = (courseId: string) => {
-    const course = state.courses.find((c) => c.id === courseId);
-    persistState((prev) => ({
-      ...prev,
-      courseResultStatuses: {
-        ...prev.courseResultStatuses,
-        [courseId]: 'Approved',
-      },
-      auditLogs: [
-        makeAudit(
-          currentUser,
-          'EXAM_RESULTS_APPROVED',
-          course?.code || courseId,
-          `Approved and locked examination results for ${course?.title || courseId}.`
-        ),
-        ...prev.auditLogs,
-      ],
-    }));
-  };
-
   const uploadCourseMaterial = ({
     courseId,
     title,
@@ -1691,228 +1407,60 @@ export function SchoolProvider({ children }: { children: React.ReactNode }) {
     return { ok: true };
   };
 
-  const addDirectoryMember = (member: Omit<DirectoryMember, 'id'>) => {
-    if (!member.name.trim()) {
-      return { ok: false, error: 'Validation error: full name is required.' };
+  const addDirectoryMember = async (member: Omit<DirectoryMember, 'id'>) => {
+    if (currentUser?.role !== 'admin') return { ok: false, error: 'Sign in as an administrator to create accounts.' };
+    const yearLevel = Number(member.yearOrTenure.replace(/\D/g, '')) || 1;
+    try {
+      await schoolApi.createUser({
+        role: member.role.toUpperCase(),
+        fullName: member.name.trim(),
+        email: member.email.trim().toLowerCase(),
+        department: member.department,
+        titleOrProgram: member.programOrTitle,
+        yearLevel: member.role === 'Student' ? yearLevel : undefined,
+      });
+      await refreshBackendSnapshot(currentUser);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: backendErrorMessage(error, 'Could not create the account.') };
     }
-    if (!member.email.trim()) {
-      return { ok: false, error: 'Validation error: institutional email is required.' };
-    }
-    const normalizedEmail = member.email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      return { ok: false, error: 'Invalid email format. Enter a valid email address.' };
-    }
-
-    const emailDuplicate =
-      state.directory.some((d) => d.email.toLowerCase() === normalizedEmail) ||
-      state.userAccounts.some((u) => u.email.toLowerCase() === normalizedEmail);
-    if (emailDuplicate) {
-      return {
-        ok: false,
-        error: `Duplicate email: an account with "${member.email.trim()}" already exists.`,
-      };
-    }
-
-    const id = `${member.role === 'Student' ? 'stu' : 'fac'}-${Date.now()}`;
-    const newMember: DirectoryMember = {
-      ...member,
-      id,
-      name: member.name.trim(),
-      email: normalizedEmail,
-    };
-
-    const parsedYear = Number(member.yearOrTenure.replace(/\D/g, '')) || 1;
-    const newAccount: AuthAccount = {
-      id,
-      role: member.role === 'Student' ? 'student' : 'lecturer',
-      name: newMember.name,
-      email: normalizedEmail,
-      password: 'password123',
-      institutionalId: member.institutionalId,
-      titleOrProgram: member.programOrTitle,
-      department: member.department,
-      avatarKey: member.role === 'Student' ? 'student' : 'lecturer',
-      yearLevel: member.role === 'Student' ? parsedYear : undefined,
-      status: 'Active',
-    };
-
-    persistState((prev) => {
-      const nextTuition =
-        member.role === 'Student'
-          ? [
-              {
-                id: `inv-${Date.now()}`,
-                studentId: member.institutionalId,
-                studentName: newMember.name,
-                department: member.department,
-                term: 'Semester 1',
-                amountDue: prev.settings.defaultTuitionFcfa || 450000,
-                amountPaid: 0,
-                dueDate: 'Dec 01, 2026',
-                status: 'Pending' as const,
-              },
-              ...prev.tuition,
-            ]
-          : prev.tuition;
-
-      const nextProfiles =
-        member.role === 'Student'
-          ? {
-              ...prev.profiles,
-              [id]: {
-                studentId: id,
-                institutionalId: member.institutionalId,
-                fullName: newMember.name,
-                email: normalizedEmail,
-                phone: '+237 670 000 000',
-                address: 'Group 10 Academy Campus Housing',
-                emergencyContact: '',
-                department: member.department,
-                program: member.programOrTitle,
-                yearLevel: parsedYear,
-                advisor: 'Dr. Julian Vance',
-              },
-            }
-          : prev.profiles;
-
-      const nextLecturerProfiles =
-        member.role === 'Lecturer'
-          ? {
-              ...prev.lecturerProfiles,
-              [id]: {
-                lecturerId: id,
-                staffId: member.institutionalId,
-                fullName: newMember.name,
-                email: normalizedEmail,
-                phone: '+237 670 000 000',
-                officeLocation: 'ICT Building · Faculty Wing',
-                department: member.department,
-                academicRank: member.programOrTitle,
-                specialization: member.department,
-              },
-            }
-          : prev.lecturerProfiles;
-
-      return {
-        ...prev,
-        directory: [newMember, ...prev.directory],
-        userAccounts: [newAccount, ...prev.userAccounts],
-        passwordsByEmail: {
-          ...prev.passwordsByEmail,
-          [normalizedEmail]: 'password123',
-        },
-        tuition: nextTuition,
-        profiles: nextProfiles,
-        lecturerProfiles: nextLecturerProfiles,
-        auditLogs: [
-          makeAudit(
-            currentUser,
-            member.role === 'Student' ? 'STUDENT_REGISTERED' : 'LECTURER_REGISTERED',
-            `${newMember.name} (${member.institutionalId})`,
-            `Registered ${member.role.toLowerCase()} in ${member.department}.`
-          ),
-          ...prev.auditLogs,
-        ],
-      };
-    });
-
-    return { ok: true };
   };
-
-  const updateDirectoryMember = (
+  const updateDirectoryMember = async (
     memberId: string,
-    updates: {
-      name: string;
-      email: string;
-      department: string;
-      programOrTitle: string;
-      yearOrTenure: string;
-    }
+    updates: { name: string; email: string; department: string; programOrTitle: string; yearOrTenure: string }
   ) => {
-    const target = state.directory.find((m) => m.id === memberId);
-    if (!target) {
-      return { ok: false, error: 'Member record not found.' };
+    if (currentUser?.role !== 'admin') return { ok: false, error: 'Sign in as an administrator to update accounts.' };
+    const target = state.directory.find((member) => member.id === memberId);
+    if (!target) return { ok: false, error: 'Member record not found.' };
+    if (updates.email.trim().toLowerCase() !== target.email.toLowerCase()) {
+      return { ok: false, error: 'The local backend does not support changing an account email.' };
     }
-    if (!updates.name.trim() || !updates.email.trim()) {
-      return { ok: false, error: 'Validation error: name and email are required.' };
+    try {
+      await schoolApi.updateUser(memberId, {
+        fullName: updates.name.trim(),
+        department: updates.department,
+        titleOrProgram: updates.programOrTitle.trim(),
+        yearLevel: target.role === 'Student' ? Number(updates.yearOrTenure.replace(/\D/g, '')) || 1 : undefined,
+      });
+      await refreshBackendSnapshot(currentUser);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: backendErrorMessage(error, 'Could not update the account.') };
     }
-    const normEmail = updates.email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normEmail)) {
-      return { ok: false, error: 'Invalid email address format.' };
-    }
-    const dup = state.directory.some(
-      (d) => d.id !== memberId && d.email.toLowerCase() === normEmail
-    );
-    if (dup) {
-      return { ok: false, error: `Duplicate email: "${normEmail}" belongs to another record.` };
-    }
-
-    persistState((prev) => ({
-      ...prev,
-      directory: prev.directory.map((m) =>
-        m.id === memberId
-          ? {
-              ...m,
-              name: updates.name.trim(),
-              email: normEmail,
-              department: updates.department,
-              programOrTitle: updates.programOrTitle.trim(),
-              yearOrTenure: updates.yearOrTenure.trim(),
-            }
-          : m
-      ),
-      userAccounts: prev.userAccounts.map((u) =>
-        u.id === memberId
-          ? {
-              ...u,
-              name: updates.name.trim(),
-              email: normEmail,
-              department: updates.department,
-              titleOrProgram: updates.programOrTitle.trim(),
-            }
-          : u
-      ),
-      auditLogs: [
-        makeAudit(
-          currentUser,
-          'MEMBER_UPDATED',
-          `${updates.name.trim()} (${target.institutionalId})`,
-          `Updated ${target.role.toLowerCase()} profile details.`
-        ),
-        ...prev.auditLogs,
-      ],
-    }));
-
-    return { ok: true };
   };
-
-  const updateMemberStatus = (memberId: string, status: DirectoryMember['status']) => {
-    const target = state.directory.find((m) => m.id === memberId);
-    if (!target) {
-      return { ok: false, error: 'Student/Lecturer record not found.' };
+  const updateMemberStatus = async (memberId: string, status: DirectoryMember['status']) => {
+    if (currentUser?.role !== 'admin') return { ok: false, error: 'Sign in as an administrator to change account status.' };
+    if (status !== 'Active' && status !== 'Deactivated') {
+      return { ok: false, error: 'The backend supports Active and Deactivated account statuses.' };
     }
-
-    persistState((prev) => ({
-      ...prev,
-      directory: prev.directory.map((m) => (m.id === memberId ? { ...m, status } : m)),
-      userAccounts: prev.userAccounts.map((u) =>
-        u.id === memberId || u.email.toLowerCase() === target.email.toLowerCase()
-          ? { ...u, status: status === 'Deactivated' ? 'Deactivated' : 'Active' }
-          : u
-      ),
-      auditLogs: [
-        makeAudit(
-          currentUser,
-          status === 'Deactivated' ? 'ACCOUNT_DEACTIVATED' : 'MEMBER_STATUS_CHANGED',
-          `${target.name} (${target.institutionalId})`,
-          `Updated ${target.role.toLowerCase()} status to ${status}.`
-        ),
-        ...prev.auditLogs,
-      ],
-    }));
-    return { ok: true };
+    try {
+      await schoolApi.updateUserStatus(memberId, status === 'Active' ? 'ACTIVE' : 'DEACTIVATED');
+      await refreshBackendSnapshot(currentUser);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: backendErrorMessage(error, 'Could not update account status.') };
+    }
   };
-
   const removeMember = (memberId: string) => {
     const target = state.directory.find((m) => m.id === memberId);
     if (!target) {
@@ -1937,112 +1485,59 @@ export function SchoolProvider({ children }: { children: React.ReactNode }) {
     return { ok: true };
   };
 
-  const addCourse = (course: Omit<Course, 'id' | 'enrolled'>) => {
-    const normalizedNewCode = course.code.replace(/\s+/g, '').toUpperCase();
-    if (!normalizedNewCode || !course.title.trim()) {
-      return { ok: false, error: 'Course code and title are required.' };
+  const addCourse = async (course: Omit<Course, 'id' | 'enrolled'>) => {
+    if (currentUser?.role !== 'admin') return { ok: false, error: 'Sign in as an administrator to create courses.' };
+    const yearFromLevel = Number(course.level?.match(/Year\s+(\d+)/i)?.[1]);
+    let createdCourseId: string | undefined;
+    try {
+      const created = await schoolApi.createCourse({
+        code: course.code.trim().toUpperCase(),
+        title: course.title.trim(),
+        department: course.department,
+        term: course.term,
+        schedule: course.schedule,
+        room: course.room,
+        description: course.description,
+        credits: course.credits,
+        capacity: course.capacity,
+        minYear: course.minYear || yearFromLevel || undefined,
+      });
+      createdCourseId = created.id;
+      if (course.lecturerId) await schoolApi.assignLecturer(created.id, course.lecturerId);
+      await refreshBackendSnapshot(currentUser);
+      return { ok: true };
+    } catch (error) {
+      if (createdCourseId) await refreshBackendSnapshot(currentUser).catch(() => undefined);
+      return { ok: false, error: backendErrorMessage(error, 'Could not create the course.') };
     }
-
-    const codeConflict = state.courses.find(
-      (c) => c.code.replace(/\s+/g, '').toUpperCase() === normalizedNewCode
-    );
-    if (codeConflict) {
-      return {
-        ok: false,
-        error: `Duplicate course code: ${codeConflict.code} (${codeConflict.title}) already exists.`,
-      };
-    }
-
-    const roomConflict = state.courses.find(
-      (c) =>
-        c.room.toLowerCase() === course.room.trim().toLowerCase() &&
-        c.schedule.toLowerCase() === course.schedule.trim().toLowerCase()
-    );
-    if (roomConflict) {
-      return {
-        ok: false,
-        error: `Room conflict: ${roomConflict.code} is already scheduled in ${roomConflict.room} at ${roomConflict.schedule}.`,
-      };
-    }
-
-    const matchedLecturer = state.directory.find(
-      (m) => m.role === 'Lecturer' && m.name === course.lecturerName
-    );
-    const resolvedLecturerId = matchedLecturer?.id || course.lecturerId;
-    const newCourseId = `crs-${Date.now()}`;
-
-    const newCourse: Course = {
-      ...course,
-      lecturerId: resolvedLecturerId,
-      id: newCourseId,
-      enrolled: 0,
-      level: course.level || '300 Level · Year 3',
-    };
-    persistState((prev) => ({
-      ...prev,
-      courses: [newCourse, ...prev.courses],
-      courseResultStatuses: {
-        ...prev.courseResultStatuses,
-        [newCourseId]: 'Draft',
-      },
-      auditLogs: [
-        makeAudit(
-          currentUser,
-          'COURSE_CREATED',
-          newCourse.code,
-          `Created ${newCourse.title} assigned to ${newCourse.lecturerName}.`
-        ),
-        ...prev.auditLogs,
-      ],
-    }));
-    return { ok: true };
   };
-
-  const updateCourseDetails = (
+  const updateCourseDetails = async (
     courseId: string,
-    updates: {
-      title: string;
-      department: string;
-      credits: number;
-      schedule: string;
-      room: string;
-      capacity: number;
-      level: string;
-    }
+    updates: { title: string; department: string; credits: number; schedule: string; room: string; capacity: number; level: string }
   ) => {
-    const target = state.courses.find((c) => c.id === courseId);
+    if (currentUser?.role !== 'admin') return { ok: false, error: 'Sign in as an administrator to update courses.' };
+    const target = state.courses.find((course) => course.id === courseId);
     if (!target) return { ok: false, error: 'Course not found.' };
-    if (!updates.title.trim()) return { ok: false, error: 'Course title is required.' };
-
-    persistState((prev) => ({
-      ...prev,
-      courses: prev.courses.map((c) =>
-        c.id === courseId
-          ? {
-              ...c,
-              title: updates.title.trim(),
-              department: updates.department,
-              credits: updates.credits,
-              schedule: updates.schedule.trim(),
-              room: updates.room.trim(),
-              capacity: updates.capacity,
-              level: updates.level,
-            }
-          : c
-      ),
-      auditLogs: [
-        makeAudit(
-          currentUser,
-          'COURSE_UPDATED',
-          target.code,
-          `Updated course details for ${target.code} (${updates.title.trim()}).`
-        ),
-        ...prev.auditLogs,
-      ],
-    }));
-    return { ok: true };
+    const yearFromLevel = Number(updates.level.match(/Year\s+(\d+)/i)?.[1]);
+    try {
+      await schoolApi.updateCourse(courseId, {
+        code: target.code,
+        title: updates.title.trim(),
+        department: updates.department,
+        term: target.term,
+        schedule: updates.schedule.trim(),
+        room: updates.room.trim(),
+        description: target.description,
+        credits: updates.credits,
+        capacity: updates.capacity,
+        minYear: yearFromLevel || target.minYear,
+      });
+      await refreshBackendSnapshot(currentUser);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: backendErrorMessage(error, 'Could not update the course.') };
+    }
   };
-
   const deleteCourse = (courseId: string) => {
     const target = state.courses.find((c) => c.id === courseId);
     if (!target) return { ok: false, error: 'Course not found.' };
@@ -2073,42 +1568,16 @@ export function SchoolProvider({ children }: { children: React.ReactNode }) {
     return { ok: true };
   };
 
-  const assignLecturerToCourse = (courseId: string, lecturerId: string) => {
-    const course = state.courses.find((c) => c.id === courseId);
-    if (!course) {
-      return { ok: false, error: 'Invalid course selection: course does not exist.' };
+  const assignLecturerToCourse = async (courseId: string, lecturerId: string) => {
+    if (currentUser?.role !== 'admin') return { ok: false, error: 'Sign in as an administrator to assign lecturers.' };
+    try {
+      await schoolApi.assignLecturer(courseId, lecturerId);
+      await refreshBackendSnapshot(currentUser);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: backendErrorMessage(error, 'Could not assign the lecturer.') };
     }
-    const lecturer = state.directory.find(
-      (d) => d.id === lecturerId && d.role === 'Lecturer' && d.status !== 'Deactivated'
-    );
-    if (!lecturer) {
-      return {
-        ok: false,
-        error: 'Assignment rejected: selected lecturer does not exist or is deactivated.',
-      };
-    }
-
-    persistState((prev) => ({
-      ...prev,
-      courses: prev.courses.map((c) =>
-        c.id === courseId
-          ? { ...c, lecturerId: lecturer.id, lecturerName: lecturer.name }
-          : c
-      ),
-      auditLogs: [
-        makeAudit(
-          currentUser,
-          'LECTURER_ASSIGNED',
-          `${course.code} -> ${lecturer.name}`,
-          `Assigned ${lecturer.name} (${lecturer.institutionalId}) to teach ${course.code}.`
-        ),
-        ...prev.auditLogs,
-      ],
-    }));
-
-    return { ok: true };
   };
-
   const createDepartment = (payload: {
     code: string;
     name: string;
@@ -2308,70 +1777,25 @@ export function SchoolProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  const createUserAccount = (payload: {
-    name: string;
-    email: string;
-    role: string;
-    department: string;
-    titleOrProgram: string;
-  }) => {
+  const createUserAccount = async (payload: { name: string; email: string; role: string; department: string; titleOrProgram: string }) => {
+    if (currentUser?.role !== 'admin') return { ok: false, error: 'Sign in as an administrator to create user accounts.' };
     const allowedRoles: UserRole[] = ['student', 'lecturer', 'admin'];
-    if (!allowedRoles.includes(payload.role as UserRole)) {
-      return {
-        ok: false,
-        error: `Rejected: unsupported role "${payload.role}". Allowed roles: student, lecturer, admin.`,
-      };
+    if (!allowedRoles.includes(payload.role as UserRole)) return { ok: false, error: `Unsupported account role: ${payload.role}.` };
+    try {
+      await schoolApi.createUser({
+        role: payload.role.toUpperCase(),
+        fullName: payload.name.trim(),
+        email: payload.email.trim().toLowerCase(),
+        department: payload.department,
+        titleOrProgram: payload.titleOrProgram.trim() || payload.role.toUpperCase(),
+        yearLevel: payload.role === 'student' ? 1 : undefined,
+      });
+      await refreshBackendSnapshot(currentUser);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: backendErrorMessage(error, 'Could not create the user account.') };
     }
-    if (!payload.name.trim() || !payload.email.trim()) {
-      return { ok: false, error: 'Full name and institutional email are required.' };
-    }
-    const email = payload.email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return { ok: false, error: 'Invalid email address format.' };
-    }
-    if (state.userAccounts.some((u) => u.email.toLowerCase() === email)) {
-      return { ok: false, error: `Duplicate email: "${email}" already exists.` };
-    }
-
-    const role = payload.role as UserRole;
-    const prefix = role === 'student' ? 'STU-2026' : role === 'lecturer' ? 'FAC' : 'ADM';
-    const rand = Math.floor(1000 + Math.random() * 8999);
-    const id = `${role === 'student' ? 'stu' : role === 'lecturer' ? 'fac' : 'adm'}-${Date.now()}`;
-    const acct: AuthAccount = {
-      id,
-      role,
-      name: payload.name.trim(),
-      email,
-      password: 'password123',
-      institutionalId: `${prefix}-${rand}`,
-      titleOrProgram: payload.titleOrProgram.trim() || role.toUpperCase(),
-      department: payload.department,
-      avatarKey: role,
-      yearLevel: role === 'student' ? 1 : undefined,
-      status: 'Active',
-    };
-
-    persistState((prev) => ({
-      ...prev,
-      userAccounts: [acct, ...prev.userAccounts],
-      passwordsByEmail: {
-        ...prev.passwordsByEmail,
-        [email]: 'password123',
-      },
-      auditLogs: [
-        makeAudit(
-          currentUser,
-          'USER_ACCOUNT_CREATED',
-          `${acct.name} (${acct.role})`,
-          `Provisioned ${acct.role} account ${acct.email}.`
-        ),
-        ...prev.auditLogs,
-      ],
-    }));
-
-    return { ok: true };
   };
-
   const assignUserRole = (accountId: string, role: string) => {
     const allowedRoles: UserRole[] = ['student', 'lecturer', 'admin'];
     if (!allowedRoles.includes(role as UserRole)) {
@@ -2402,33 +1826,16 @@ export function SchoolProvider({ children }: { children: React.ReactNode }) {
     return { ok: true };
   };
 
-  const setAccountStatus = (accountId: string, status: 'Active' | 'Deactivated') => {
-    const target = state.userAccounts.find((u) => u.id === accountId);
-    if (!target) return { ok: false, error: 'User account not found.' };
-
-    persistState((prev) => ({
-      ...prev,
-      userAccounts: prev.userAccounts.map((u) =>
-        u.id === accountId ? { ...u, status } : u
-      ),
-      directory: prev.directory.map((d) =>
-        d.email.toLowerCase() === target.email.toLowerCase()
-          ? { ...d, status: status === 'Deactivated' ? 'Deactivated' : 'Active' }
-          : d
-      ),
-      auditLogs: [
-        makeAudit(
-          currentUser,
-          status === 'Deactivated' ? 'ACCOUNT_DEACTIVATED' : 'ACCOUNT_REACTIVATED',
-          target.email,
-          `Set account status for ${target.name} to ${status}.`
-        ),
-        ...prev.auditLogs,
-      ],
-    }));
-    return { ok: true };
+  const setAccountStatus = async (accountId: string, status: 'Active' | 'Deactivated') => {
+    if (currentUser?.role !== 'admin') return { ok: false, error: 'Sign in as an administrator to change account status.' };
+    try {
+      await schoolApi.updateUserStatus(accountId, status === 'Active' ? 'ACTIVE' : 'DEACTIVATED');
+      await refreshBackendSnapshot(currentUser);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: backendErrorMessage(error, 'Could not update account status.') };
+    }
   };
-
   const initiateUserPasswordReset = (identifier: string) => {
     const q = identifier.trim().toLowerCase();
     const target = state.userAccounts.find(
@@ -2544,61 +1951,21 @@ export function SchoolProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  const updateStudentProfile = (
+  const updateStudentProfile = async (
     studentId: string,
     updates: { fullName: string; phone: string; address: string; emergencyContact: string }
   ) => {
-    if (!updates.fullName.trim() || !updates.phone.trim() || !updates.address.trim()) {
-      return {
-        ok: false,
-        error: 'Full Name, Phone Number, and Residential Address are required fields.',
-      };
+    if (currentUser?.role !== 'student' || currentUser.id !== studentId) {
+      return { ok: false, error: 'You can update only your own student profile.' };
     }
-
-    const digitsOnly = updates.phone.replace(/[\s+\-()]/g, '');
-    if (!/^\d{9,15}$/.test(digitsOnly)) {
-      return {
-        ok: false,
-        error: 'Enter a valid phone number (9 to 15 digits, e.g. +237 677 412 890).',
-      };
+    try {
+      await schoolApi.studentProfileUpdate(updates);
+      await refreshBackendSnapshot(currentUser);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: backendErrorMessage(error, 'Unable to update your profile.') };
     }
-
-    persistState((prev) => {
-      const existing = prev.profiles[studentId] || {
-        studentId,
-        institutionalId: currentUser?.institutionalId || 'STU-2026-0419',
-        fullName: updates.fullName.trim(),
-        email: currentUser?.email || 'steve@group10academy.edu',
-        phone: updates.phone.trim(),
-        address: updates.address.trim(),
-        emergencyContact: updates.emergencyContact.trim(),
-        department: currentUser?.department || 'Computer Science',
-        program: currentUser?.titleOrProgram || 'B.Sc. Computer Science',
-        yearLevel: currentUser?.yearLevel || 3,
-        advisor: 'Dr. Julian Vance',
-      };
-
-      return {
-        ...prev,
-        profiles: {
-          ...prev.profiles,
-          [studentId]: {
-            ...existing,
-            fullName: updates.fullName.trim(),
-            phone: updates.phone.trim(),
-            address: updates.address.trim(),
-            emergencyContact: updates.emergencyContact.trim(),
-          },
-        },
-        directory: prev.directory.map((m) =>
-          m.id === studentId ? { ...m, name: updates.fullName.trim() } : m
-        ),
-      };
-    });
-
-    return { ok: true };
   };
-
   const updateLecturerProfile = (
     lecturerId: string,
     updates: {
@@ -2870,27 +2237,22 @@ export function SchoolProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  const toggleAcademicSetting = (
-    key: 'registrationOpen' | 'examTimetablePublished' | 'resultsPublished'
-  ) => {
-    persistState((prev) => ({
-      ...prev,
-      settings: {
-        ...prev.settings,
-        [key]: !prev.settings[key],
-      },
-      auditLogs: [
-        makeAudit(
-          currentUser,
-          'SETTING_TOGGLED',
-          key,
-          `Toggled ${key} to ${!prev.settings[key]}.`
-        ),
-        ...prev.auditLogs,
-      ],
-    }));
+  const toggleAcademicSetting = async (key: 'registrationOpen' | 'examTimetablePublished' | 'resultsPublished') => {
+    if (currentUser?.role !== 'admin') return { ok: false, error: 'Sign in as an administrator to change academic settings.' };
+    const nextSettings = {
+      registrationOpen: state.settings.registrationOpen,
+      examTimetablePublished: state.settings.examTimetablePublished,
+      resultsPublished: state.settings.resultsPublished,
+      [key]: !state.settings[key],
+    };
+    try {
+      const savedSettings = await schoolApi.updateSettings(nextSettings);
+      setState((prev) => ({ ...prev, settings: { ...prev.settings, ...savedSettings } }));
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: backendErrorMessage(error, 'Could not update academic settings.') };
+    }
   };
-
   const updateSystemSettings = (updates: {
     maxCourseLoadCredits: number;
     maxUploadSizeMb: number;
@@ -2962,50 +2324,18 @@ export function SchoolProvider({ children }: { children: React.ReactNode }) {
     return { ok: true };
   };
 
-  const updateExamSlot = (
-    examId: string,
-    updates: { date: string; time: string; venue: string }
-  ) => {
-    persistState((prev) => {
-      const target = prev.exams.find((e) => e.id === examId);
-      const nextExams = prev.exams.map((e) =>
-        e.id === examId
-          ? { ...e, ...updates, updatedAt: 'Nov 16, 2026 · Updated' }
-          : e
-      );
-      const now = Date.now();
-      const notifs: NotificationItem[] = target
-        ? STUDENT_ACCOUNTS.filter((stu) =>
-            (prev.studentCourseIdsByStudent[stu.id] || []).includes(target.courseId)
-          ).map((stu) => ({
-            id: `not-ex-${now}-${stu.id}`,
-            studentId: stu.id,
-            title: `Exam Timetable Updated (${target.courseCode})`,
-            message: `${target.courseCode} moved to ${updates.date} · ${updates.time} at ${updates.venue}.`,
-            category: 'Academic',
-            date: 'Nov 16, 2026 · Just now',
-            read: false,
-          }))
-        : [];
-      return {
-        ...prev,
-        exams: nextExams,
-        notifications: [...notifs, ...prev.notifications],
-        auditLogs: target
-          ? [
-              makeAudit(
-                currentUser,
-                'EXAM_SLOT_UPDATED',
-                target.courseCode,
-                `Updated exam slot to ${updates.date} · ${updates.time} (${updates.venue}).`
-              ),
-              ...prev.auditLogs,
-            ]
-          : prev.auditLogs,
-      };
-    });
+  const updateExamSlot = async (examId: string, updates: { date: string; time: string; venue: string }) => {
+    if (currentUser?.role !== 'admin') return { ok: false, error: 'Sign in as an administrator to update the exam timetable.' };
+    const target = state.exams.find((exam) => exam.id === examId);
+    if (!target) return { ok: false, error: 'Exam slot not found.' };
+    try {
+      await schoolApi.setExam(target.courseId, updates);
+      await refreshBackendSnapshot(currentUser);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: backendErrorMessage(error, 'Could not update the exam slot.') };
+    }
   };
-
   const resetDemoData = () => {
     setState(DEFAULT_STATE);
     try {
@@ -3024,7 +2354,6 @@ export function SchoolProvider({ children }: { children: React.ReactNode }) {
         mustChangePassword,
         clearSessionExpiredNotice,
         login,
-        loginAsRole,
         logout,
         expireSession,
         completeForcedPasswordChange,

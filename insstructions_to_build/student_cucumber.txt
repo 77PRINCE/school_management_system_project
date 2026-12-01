@@ -1,0 +1,472 @@
+Gherkin language behaviour of a student in school management system
+    1. Feature: Student Login
+
+ As a registered student
+ I want to log into the system
+ So that I can access my university information
+
+ Scenario: Login with valid credentials
+ Given the student has an active account
+ And the student is on the login page
+ When the student enters a valid email and password
+ And clicks the login button
+ Then the student should access the student dashboard
+
+ Scenario: Login with an incorrect password
+ Given the student has an active account
+ And the student is on the login page
+ When the student enters a valid email and incorrect password
+ And clicks the login button
+ Then the system should reject the login
+ And display an error message
+
+ Scenario: Login with an unregistered email
+ Given the student is on the login page
+ When the student enters an unregistered email and password
+ And clicks the login button
+ Then the system should reject the login
+ And display an appropriate error message
+
+ Scenario: Login with empty fields
+ Given the student is on the login page
+ When the student submits the login form without entering credentials
+ Then the system should display validation messages
+
+ Scenario: Access dashboard without logging in
+ Given the student is not logged in
+ When the student attempts to access the student dashboard
+ Then the system should redirect the student to the login page
+    2. Feature: Student Logout
+
+ As a logged-in student
+ I want to log out of my account
+ So that my account remains secure
+
+ Scenario: Successfully log out
+ Given the student is logged into the system
+ When the student clicks the logout button
+ Then the student should be logged out
+ And the system should redirect the student to the login page
+
+ Scenario: Access dashboard after logout
+ Given the student has logged out
+    When the student attempts to access the dashboard
+    Then the system should deny access
+    And redirect the student to the login page
+    3. Feature: Student Profile
+
+ As a student
+ I want to view my personal information
+ So that I can confirm my university records
+
+ Scenario: View personal profile
+ Given the student is logged in
+ When the student opens the profile page
+ Then the system should display the student's personal information
+
+ Scenario: View profile with missing information
+ Given the student is logged in
+ And some profile information is missing
+ When the student opens the profile page
+ Then the system should display the available information
+ And identify the missing information
+
+ Scenario: Access another student's profile
+ Given the student is logged in
+ When the student attempts to access another student's private profile
+ Then the system should deny access
+    4. Feature: Update Student Profile
+
+ As a student
+ I want to update my personal information
+ So that my records remain accurate
+
+ Scenario: Successfully update personal information
+ Given the student is logged in
+ And the student is on the profile page
+ When the student updates their phone number
+ And saves the changes
+ Then the system should update the student's profile
+ And display a success message
+
+ Scenario: Update profile with invalid information
+ Given the student is logged in
+ When the student enters an invalid phone number
+ And saves the changes
+ Then the system should reject the invalid information
+ And display a validation message
+
+ Scenario: Submit an empty required field
+ Given the student is editing their profile
+ When the student removes a required field
+ And saves the changes
+ Then the system should display a validation error
+ And the profile should not be updated
+    5. Feature: View Registered Courses
+
+ As a student
+ I want to view my registered courses
+ So that I know the courses I am studying
+
+ Scenario: View registered courses
+ Given the student is logged in
+ And the student has registered courses
+ When the student opens the courses page
+ Then the system should display all the student's registered courses
+
+ Scenario: View courses when none are registered
+ Given the student is logged in
+ And the student has no registered courses
+ When the student opens the courses page
+ Then the system should display a message indicating no courses are registered
+
+ Scenario: View course details
+ Given the student is logged in
+ And the student has registered for a course
+ When the student selects that course
+ Then the system should display the course name
+ And the course code
+ And the course description
+ And the assigned lecturer
+    6. Feature: Student Course Registration
+
+ As a student
+ I want to register for courses
+ So that I can participate in academic activities
+
+ Scenario: Successfully register for a course
+ Given the student is logged in
+ And course registration is open
+ And the student is eligible for the course
+ When the student selects an available course
+ And confirms the registration
+ Then the course should be added to the student's registered courses
+ And the system should display a success message
+
+ Scenario: Register for an already registered course
+ Given the student is already registered for a course
+ When the student attempts to register for the same course again
+ Then the system should reject the duplicate registration
+
+ Scenario: Register when registration is closed
+ Given course registration is closed
+ When the student attempts to register for a course
+ Then the system should reject the registration
+ And display a registration closed message
+
+  Scenario: Register for an ineligible course
+    Given the student is not eligible for a course
+    When the student attempts to register for that course
+    Then the system should reject the registration
+    And explain the eligibility requirement
+    7. Feature: Student Examination Timetable
+
+ As a student
+ I want to view my examination timetable
+ So that I can prepare for examinations
+
+ Scenario: View examination timetable
+ Given the student is logged in
+ And an examination timetable has been published
+ When the student opens the examination timetable
+ Then the system should display the examination dates
+ And examination times
+ And examination venues
+ And course codes
+
+ Scenario: View timetable before publication
+ Given the student is logged in
+ And the examination timetable has not been published
+ When the student opens the examination timetable
+ Then the system should display a timetable unavailable message
+
+ Scenario: View updated examination timetable
+ Given the student is logged in
+ And the examination timetable has been updated
+ When the student opens the examination timetable
+ Then the system should display the latest timetable
+    8. Feature: Student Attendance
+
+ As a student
+ I want to view my attendance records
+ So that I can monitor my class attendance
+
+ Scenario: View attendance records
+ Given the student is logged in
+ And attendance records are available
+ When the student opens the attendance page
+ Then the system should display the student's attendance records
+
+ Scenario: View attendance percentage
+ Given the student is logged in
+ And attendance records are available
+ When the student opens the attendance page
+ Then the system should display the attendance percentage
+
+ Scenario: View attendance when no records exist
+ Given the student is logged in
+ And no attendance records exist
+    When the student opens the attendance page
+    Then the system should display a no attendance records message
+
+  Scenario: Student attempts to modify attendance
+    Given the student is logged in
+    When the student attempts to modify an attendance record
+    Then the system should deny the modification
+    9. Feature: Student Examination Results
+
+ As a student
+ I want to view my examination results
+ So that I can monitor my academic performance
+
+ Scenario: View published examination results
+ Given the student is logged in
+ And examination results have been published
+ When the student opens the results page
+ Then the system should display the student's results
+
+ Scenario: View results before publication
+ Given the student is logged in
+ And examination results have not been published
+ When the student opens the results page
+ Then the system should display a results unavailable message
+
+ Scenario: View results for a particular course
+ Given the student is logged in
+ And results for the course have been published
+ When the student selects the course
+ Then the system should display the course marks
+ And the final grade
+
+ Scenario: Attempt to view another student's results
+ Given the student is logged in
+ When the student attempts to access another student's results
+ Then the system should deny access
+    10. Feature: Student Academic Performance
+
+ As a student
+ I want to view my academic performance
+ So that I can understand my academic progress
+
+ Scenario: View cumulative grade point average
+ Given the student is logged in
+ And academic results are available
+ When the student opens the academic performance page
+ Then the system should display the student's cumulative grade point average
+
+ Scenario: View semester performance
+ Given the student is logged in
+ And semester results are available
+ When the student selects a semester
+    Then the system should display the student's performance for that semester
+
+  Scenario: View academic performance without published results
+    Given the student is logged in
+    And no examination results have been published
+    When the student opens the academic performance page
+    Then the system should display a performance unavailable message
+    11. Feature: Student Fee Information
+
+ As a student
+ I want to view my school fee information
+ So that I can know my financial obligations
+
+ Scenario: View outstanding fees
+ Given the student is logged in
+ And the student has outstanding fees
+ When the student opens the fees page
+ Then the system should display the outstanding balance
+
+ Scenario: View fully paid fees
+ Given the student is logged in
+ And the student has paid all required fees
+ When the student opens the fees page
+ Then the system should display a fully paid status
+
+ Scenario: View fee payment history
+ Given the student is logged in
+ And previous fee payments exist
+ When the student opens the payment history page
+ Then the system should display previous payment records
+    12. Feature: Student Fee Payment
+
+ As a student
+ I want to pay my school fees
+ So that I can fulfill my financial obligations
+
+ Scenario: Successfully make a fee payment
+ Given the student is logged in
+ And the student has outstanding fees
+ When the student selects a payment method
+ And submits a valid payment
+ And the payment gateway confirms the transaction
+ Then the system should record the payment
+ And update the outstanding balance
+ And generate a payment receipt
+
+ Scenario: Payment fails
+ Given the student is logged in
+ And the student has outstanding fees
+ When the student attempts to make a payment
+ And the payment gateway rejects the transaction
+ Then the system should display a payment failed message
+    And the outstanding balance should remain unchanged
+
+  Scenario: Payment is cancelled
+    Given the student is making a fee payment
+    When the student cancels the transaction
+    Then the system should cancel the payment process
+    And the outstanding balance should remain unchanged
+    13. Feature: Student Password Management
+
+ As a student
+ I want to change my password
+ So that I can maintain the security of my account
+
+ Scenario: Successfully change password
+ Given the student is logged in
+ And the student is on the change password page
+ When the student enters the correct current password
+ And enters a valid new password
+ And confirms the new password
+ And submits the form
+ Then the system should update the password
+ And display a success message
+
+ Scenario: Change password using an incorrect current password
+ Given the student is logged in
+ When the student enters an incorrect current password
+ And submits the form
+ Then the system should reject the password change
+ And display an error message
+
+ Scenario: New passwords do not match
+ Given the student is on the change password page
+ When the student enters two different new passwords
+ And submits the form
+ Then the system should reject the password change
+ And display a password mismatch message
+
+ Scenario: New password does not meet security requirements
+ Given the student is on the change password page
+ When the student enters a weak new password
+ And submits the form
+ Then the system should display password requirements
+    14. Feature: Student Announcements
+
+ As a student
+ I want to view university announcements
+ So that I can stay informed about university activities
+
+ Scenario: View available announcements
+ Given the student is logged in
+ And university announcements are available
+ When the student opens the announcements page
+    Then the system should display published announcements
+
+  Scenario: View announcement details
+    Given the student is logged in
+    And an announcement is available
+    When the student selects the announcement
+    Then the system should display the full announcement
+
+  Scenario: No announcements available
+    Given the student is logged in
+    And no announcements have been published
+    When the student opens the announcements page
+    Then the system should display a no announcements message
+    15. Feature: Student Course Materials
+
+ As a student
+ I want to access my course materials
+ So that I can study and prepare for classes
+
+ Scenario: View available course materials
+ Given the student is logged in
+ And the student is registered for a course
+ And course materials have been uploaded
+ When the student opens the course materials page
+ Then the system should display the available materials
+
+ Scenario: Download course materials
+ Given the student is logged in
+ And course materials are available
+ When the student selects a material to download
+ Then the system should download the selected material
+
+ Scenario: Access materials for an unregistered course
+ Given the student is logged in
+ And the student is not registered for a course
+ When the student attempts to access its restricted materials
+ Then the system should deny access
+    16. Feature: Student Notifications
+
+ As a student
+ I want to receive university notifications
+ So that I do not miss important academic information
+
+ Scenario: View notifications
+ Given the student is logged in
+ And notifications are available
+ When the student opens the notifications page
+ Then the system should display the student's notifications
+
+ Scenario: View notification details
+ Given the student is logged in
+ And a notification exists
+    When the student selects the notification
+    Then the system should display the notification details
+
+  Scenario: Mark notification as read
+    Given the student is logged in
+    And an unread notification exists
+    When the student marks the notification as read
+    Then the notification status should change to read
+    17. Feature: Student Academic Transcript
+
+ As a student
+ I want to request my academic transcript
+ So that I can obtain an official record of my academic performance
+
+ Scenario: Successfully request transcript
+ Given the student is logged in
+ And the student is eligible to request a transcript
+ When the student submits a transcript request
+ Then the system should record the request
+ And display a request confirmation
+
+ Scenario: Request transcript with incomplete information
+ Given the student is logged in
+ When the student submits an incomplete transcript request
+ Then the system should display validation errors
+
+ Scenario: Track transcript request
+ Given the student has submitted a transcript request
+ When the student opens the transcript request page
+ Then the system should display the request status
+    18. Feature: Student Access Control
+
+  As a student
+  I want my account and academic information to remain secure
+  So that only authorized users can access my private information
+
+  Scenario: Student accesses own academic information
+    Given the student is logged in
+    When the student opens their academic records
+    Then the system should display their own records
+
+  Scenario: Student attempts to access administrator functions
+    Given the student is logged in
+    When the student attempts to access the administrator dashboard
+    Then the system should deny access
+
+  Scenario: Student attempts to access lecturer functions
+    Given the student is logged in
+    When the student attempts to access the lecturer dashboard
+    Then the system should deny access
+
+  Scenario: Student session expires
+    Given the student is logged in
+    And the session has expired
+    When the student attempts to access a protected page
+    Then the system should redirect the student to the login page

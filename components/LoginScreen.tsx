@@ -14,7 +14,6 @@ import {
   GraduationCap,
   Lock,
   Mail,
-  ShieldCheck,
   UserCheck,
 } from 'lucide-react';
 import { DEMO_ACCOUNTS } from '@/lib/school-data';
@@ -29,19 +28,19 @@ const ROLE_META: Record<
 > = {
   student: {
     label: 'Student',
-    shortDesc: 'Timetable, coursework submissions, and term grades',
+    shortDesc: 'Course registration, attendance, and published results',
     icon: GraduationCap,
     demoEmail: 'steve@group10academy.edu',
   },
   lecturer: {
     label: 'Lecturer',
-    shortDesc: 'Class rosters, live attendance, and grading queue',
+    shortDesc: 'Class rosters, attendance, and marks',
     icon: BookOpen,
     demoEmail: 'j.vance@group10academy.edu',
   },
   admin: {
     label: 'Administrator',
-    shortDesc: 'Directory records, room scheduling, and fee ledger',
+    shortDesc: 'Accounts, courses, and result publication',
     icon: Building2,
     demoEmail: 'e.rostova@group10academy.edu',
   },
@@ -55,12 +54,11 @@ export function LoginScreen() {
     sessionExpiredNotice,
     clearSessionExpiredNotice,
     login,
-    loginAsRole,
   } = useSchool();
 
   const [selectedRole, setSelectedRole] = useState<UserRole>('student');
   const [email, setEmail] = useState('steve@group10academy.edu');
-  const [password, setPassword] = useState('password123');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
@@ -75,12 +73,12 @@ export function LoginScreen() {
   const handleSelectRole = (role: UserRole) => {
     setSelectedRole(role);
     setEmail(ROLE_META[role].demoEmail);
-    setPassword('password123');
+    setPassword('');
     setErrorMsg(null);
     setFieldErrors({});
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     clearSessionExpiredNotice();
@@ -97,14 +95,14 @@ export function LoginScreen() {
 
     if (nextFieldErrors.email || nextFieldErrors.password) {
       setFieldErrors(nextFieldErrors);
-      setErrorMsg('Please fill in all required sign-in fields.');
+      setErrorMsg('Please correct the highlighted fields.');
       return;
     }
 
     setFieldErrors({});
     setIsSubmitting(true);
 
-    const result = login(email, password, selectedRole);
+    const result = await login(email, password, selectedRole);
     if (!result.ok || !result.role) {
       setErrorMsg(result.error || 'Unable to sign in.');
       setIsSubmitting(false);
@@ -114,12 +112,24 @@ export function LoginScreen() {
     router.push(`/${result.role}`);
   };
 
-  const handleInstantRoleLogin = (role: UserRole) => {
+  const handleInstantRoleLogin = async (role: UserRole) => {
     setErrorMsg(null);
     setFieldErrors({});
     clearSessionExpiredNotice();
-    loginAsRole(role);
-    router.push(`/${role}`);
+    const account = DEMO_ACCOUNTS.find((demoAccount) => demoAccount.role === role);
+    if (!account) {
+      setErrorMsg('No demo account is available for this role.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    const result = await login(account.email, 'password123', role);
+    if (!result.ok || !result.role) {
+      setErrorMsg(result.error || 'Unable to open the demo account.');
+      setIsSubmitting(false);
+      return;
+    }
+    router.push(`/${result.role}`);
   };
 
   return (
@@ -157,22 +167,13 @@ export function LoginScreen() {
             One institutional workspace for scholars, faculty, and registrars.
           </h1>
           <p className="mt-3 hidden max-w-md text-sm leading-relaxed text-white/85 sm:block">
-            Sign in with your institutional credentials to enter your role-verified academic dashboard with live coursework, attendance, and operational records.
+            Sign in through the local Java backend. Session test actions save there; other portal sections remain sample views.
           </p>
 
-          <div className="mt-6 hidden grid-cols-3 gap-6 border-t border-white/20 pt-6 sm:grid max-w-lg">
-            <div>
-              <p className="font-display text-xl font-bold text-white tabular-nums">1,842</p>
-              <p className="text-xs text-white/75">Enrolled Students</p>
-            </div>
-            <div>
-              <p className="font-display text-xl font-bold text-white tabular-nums">94</p>
-              <p className="text-xs text-white/75">Active Faculty</p>
-            </div>
-            <div>
-              <p className="font-display text-xl font-bold text-white tabular-nums">3 Roles</p>
-              <p className="text-xs text-white/75">Guarded Portals</p>
-            </div>
+          <div className="mt-6 hidden max-w-lg border-t border-white/20 pt-5 sm:block">
+            <p className="text-xs font-medium text-white/85">
+              Local class demo · sample accounts · no self-service sign-up
+            </p>
           </div>
         </div>
       </section>
@@ -187,14 +188,14 @@ export function LoginScreen() {
         >
           <div className="mb-6">
             <div className="flex items-center gap-2 text-xs font-semibold text-primary">
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              <span>Role-Based Portal Authentication</span>
+              <UserCheck className="h-4 w-4" aria-hidden="true" />
+              <span>Local Demo Sign-In</span>
             </div>
             <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
               Sign in to your portal
             </h2>
             <p className="mt-1.5 text-sm text-ink-variant">
-              Select your institutional role below or enter your assigned credentials.
+              Choose a role and use a seeded account. New accounts are created by an administrator.
             </p>
           </div>
 
@@ -245,7 +246,7 @@ export function LoginScreen() {
                 className="flex items-start gap-2.5 rounded-lg border border-[#f4dbac] bg-[#fef6e6] p-3 text-xs font-medium text-[#9a5b00]"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Your session has expired for security. Please sign in again.</span>
+                <span>Your demo session ended. Please sign in again.</span>
               </div>
             )}
 
@@ -274,6 +275,9 @@ export function LoginScreen() {
                 <input
                   id="login-email"
                   type="email"
+                  autoComplete="username"
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
@@ -288,7 +292,7 @@ export function LoginScreen() {
                 />
               </div>
               {fieldErrors.email && (
-                <p className="mt-1 text-xs font-medium text-error">{fieldErrors.email}</p>
+                <p id="login-email-error" className="mt-1 text-xs font-medium text-error">{fieldErrors.email}</p>
               )}
             </div>
 
@@ -307,12 +311,15 @@ export function LoginScreen() {
                 <input
                   id="login-password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
                     if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
                   }}
-                  placeholder="Enter password"
+                  placeholder="Demo password: password123"
                   className={`min-h-[44px] w-full rounded-lg border bg-surface pl-10 pr-11 py-2.5 text-sm text-ink placeholder:text-outline focus:bg-surface-lowest focus:outline-none focus:ring-2 ${
                     fieldErrors.password
                       ? 'border-error focus:border-error focus:ring-error/20'
@@ -333,7 +340,7 @@ export function LoginScreen() {
                 </button>
               </div>
               {fieldErrors.password && (
-                <p className="mt-1 text-xs font-medium text-error">{fieldErrors.password}</p>
+                <p id="login-password-error" className="mt-1 text-xs font-medium text-error">{fieldErrors.password}</p>
               )}
             </div>
 

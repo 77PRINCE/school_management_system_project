@@ -1,0 +1,354 @@
+Here is the complete, clean, and well-formatted Markdown version of the document. It is structured with standard headings, tables, and code blocks to be easily readable by both humans and LLMs, suitable for a README file.
+
+***
+
+# Lab Pack: Project Kick-off and First Test Execution
+
+**Session 2 Practical · Software Quality Assurance and Testing**  
+*Session 2 practical · Software Quality Assurance and Testing · 2 November 2026*
+
+Companion to Session 2 Lecture Notes: Testing Fundamentals, Levels and Project Kick-off. This lab starts the team project that runs for the rest of the module. What you decide today, you live with.
+
+## Lab brief
+
+Before you arrive: have JUnit 5 or pytest installed and a trivial test passing. Ten minutes at home saves thirty in the lab.
+
+---
+
+## Part A: Form the team
+
+### A1. Assign roles
+
+Everyone tests. The role says who is accountable.
+
+| Role | Name | Accountable for |
+| :--- | :--- | :--- |
+| Test Lead | | The plan, the schedule, the final report, chasing blockers |
+| Test Analyst | | Designing test cases from requirements, traceability |
+| Test Executor | | Running the suite, recording evidence, logging defects properly |
+| Tooling and Automation | | Environment, automated suite, CI if used |
+| Quality and Documentation | | Risk register, metrics, document consistency |
+
+In a team of ten, the Test Lead also takes Quality and Documentation.
+
+### A2. Write the team charter
+
+Fill this in, agree it out loud, and have everyone initial it. Disputes in week 9 are settled by this page.
+
+| Question | Your team’s answer |
+| :--- | :--- |
+| Team name | |
+| How we communicate, and expected response time | |
+| When we meet outside class | |
+| How we make a decision when we disagree | |
+| What “done” means for a piece of work in this team | |
+| What happens if someone misses an agreed deliverable | |
+| Where our documents live | |
+
+**Why this is not busywork.** Most student project failures are coordination failures, not technical ones. This page is the cheapest insurance available to you.
+
+---
+
+## Part B: Choose the application (15 minutes)
+
+### B1. Selection criteria
+
+Your application must have all of these, or you will run out of things to test by week 6:
+
+1. At least one multi-step user journey, such as search, select, checkout
+2. At least two forms with validation rules
+3. Persistent state, such as a cart, a profile, or a saved record
+4. At least one calculation, such as a total, a fee, a date difference, or a score
+5. Legal and safe to test, meaning it is a published practice application, open-source software you run locally, or something your team owns
+
+### B2. The approved list
+
+| Application | Where | Strongest for |
+| :--- | :--- | :--- |
+| DemoBlaze | demoblaze.com | A full e-commerce journey, cart state defects |
+| ParaBank | parabank.parasoft.com | Banking flows, transfers, calculations |
+| Swag Labs | saucedemo.com | Deliberately broken user accounts, good defect practice |
+| OrangeHRM demo | opensource-demo.orangehrmlive.com | Large form-heavy system, roles and permissions |
+| Automation Exercise | automationexercise.com | End-to-end retail journey, good for automation |
+| OWASP Juice Shop | Run locally with Docker | Security-focused risk work |
+| Your own build | Any project your team owns | Full access to source, so real unit testing is possible |
+
+**Strongly recommended:** if anyone on the team has a project with source code, choose it. Without source you cannot write genuine unit tests, and home exercise H2 becomes artificial.
+
+### B3. Decision matrix
+
+Score your two shortlisted candidates from 1 to 5 on each row. Highest total wins. Keep this page.
+
+| Criterion | Candidate A | Candidate B |
+| :--- | :--- | :--- |
+| Depth of functionality to test | | |
+| Source code available to us | | |
+| Stability of the environment | | |
+| Team interest in the domain | | |
+| Richness of calculations and rules | | |
+| **Total** | | |
+
+---
+
+## Part C: Define quality objectives
+
+### C1. Choose and weight your characteristics
+
+From the nine ISO/IEC 25010 characteristics, pick the four that matter most for your chosen application. Justify each in one line. Resist picking all nine. Choosing is the skill.
+
+| Rank | Characteristic | Why it matters for this application |
+| :--- | :--- | :--- |
+| 1 | | |
+| 2 | | |
+| 3 | | |
+| 4 | | |
+
+### C2. Write the objectives
+
+Write four to six SMART quality objectives. Each needs a characteristic, a number, a measurement method, and a date.
+
+| ID | Quality objective | Characteristic | How measured | Target | By when |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| QO-01 | | | | | |
+| QO-02 | | | | | |
+| QO-03 | | | | | |
+| QO-04 | | | | | |
+| QO-05 | | | | | |
+| QO-06 | | | | | |
+
+**Worked example to copy the shape of, not the content:**
+> QO-01. By week 10, 95% of checkout attempts using valid data complete successfully, measured across 40 scripted runs on the staging environment. Characteristic: Functional suitability.
+
+Reject your own objective if you cannot say what number would make it fail. An objective that cannot fail is a slogan.
+
+### C3. Entry and exit criteria
+
+Our entry criteria, before testing begins:
+______________________________________________________________________
+
+Our exit criteria, before we declare testing complete:
+______________________________________________________________________
+
+At least one exit criterion must reference open defects by priority. At least one must reference your risk register.
+
+---
+
+## Part D: Design the first tests
+
+### D1. Drill: equivalence partitioning and boundary value analysis
+
+Do this drill before touching your application. Ten minutes, on paper.
+
+**The rule under test:** a registration form accepts an age between 18 and 65 inclusive. Anything else is rejected with an error message.
+
+**Step 1. Equivalence partitioning.** Split every possible input into groups where the system should behave identically. You test one value from each group, because if one works, the others in that group probably do too.
+
+| Partition | Valid or invalid | One representative value |
+| :--- | :--- | :--- |
+| Below range | Invalid | |
+| Within range | Valid | |
+| Above range | Invalid | |
+| Non-numeric | Invalid | |
+| Empty | Invalid | |
+
+**Step 2. Boundary value analysis.** Defects cluster at edges. Test the value on each side of every boundary.
+
+| Boundary | Values to test |
+| :--- | :--- |
+| Lower edge | 17, 18, 19 |
+| Upper edge | 64, 65, 66 |
+
+**Step 3.** You now have roughly 11 test cases instead of billions, and they are the 11 most likely to find something. Write them out.
+
+Then apply the same two techniques to one real validation rule in your chosen application. Record the partitions and boundaries you found.
+
+### D2. Build the smoke suite
+
+Design 8 test cases that together answer one question: is this build worth testing at all?
+
+A smoke suite is broad and shallow. One test per major capability, no edge cases.
+
+| ID | Title | Precondition | Steps (numbered) | Expected result | Priority |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| TC-SMOKE-01 | | | | | |
+| TC-SMOKE-02 | | | | | |
+| TC-SMOKE-03 | | | | | |
+| TC-SMOKE-04 | | | | | |
+| TC-SMOKE-05 | | | | | |
+| TC-SMOKE-06 | | | | | |
+| TC-SMOKE-07 | | | | | |
+| TC-SMOKE-08 | | | | | |
+
+Suggested coverage for a typical web application: application loads, user registers, user logs in, main list or catalogue displays, item detail opens, item is added to a saved state, the saved state persists across a page refresh, user logs out.
+
+**Hard rule:** every expected result is written before execution. The Test Lead checks this before Part E starts. No exceptions.
+
+---
+
+## Part E: Execute and log
+
+### E1. Run the suite
+
+Execute all 8. Record honestly.
+
+| ID | Status | Actual result | Evidence file | Defect ID if failed |
+| :--- | :--- | :--- | :--- | :--- |
+| TC-SMOKE-01 | | | | |
+| TC-SMOKE-02 | | | | |
+| TC-SMOKE-03 | | | | |
+| TC-SMOKE-04 | | | | |
+| TC-SMOKE-05 | | | | |
+| TC-SMOKE-06 | | | | |
+| TC-SMOKE-07 | | | | |
+| TC-SMOKE-08 | | | | |
+
+Status values: Pass, Fail, Blocked (could not run because something else is broken), Not Run.
+
+Pass rate = passed ÷ executed × 100. Record it. This is your first metric, and you will track it weekly.
+
+### E2. Log every defect properly
+
+A defect report that a developer cannot reproduce is worthless. Use this template for each one.
+
+| Field | Entry |
+| :--- | :--- |
+| Defect ID | DEF-001 |
+| Title | One line: what is broken, where |
+| Environment | Browser and version, operating system, URL, date and time |
+| Preconditions | The state before the steps |
+| Steps to reproduce | Numbered. A stranger must be able to follow them. |
+| Expected result | |
+| Actual result | |
+| Severity | Critical, Major, Moderate, Minor, Cosmetic |
+| Priority | P1 immediate, P2 next release, P3 backlog |
+| ISO 25010 characteristic | |
+| Evidence | Screenshot or recording filename |
+| Reported by | |
+| Status | New |
+
+**The reproduction test.** Hand your defect report to another team. If they cannot reproduce it from your steps alone, it is not finished. Do this for at least one defect today.
+
+### E3. Decide the gate
+
+As a team, answer in writing:
+
+1. Did the build pass the smoke suite? State your pass rate.
+2. Against your entry criteria from C3, would you now let full testing begin? Yes or no, with your reason.
+3. Which single area of this application worries you most, and which level of testing would address it?
+
+---
+
+## Home exercises
+
+Due in **7 days**. One submission per team, as a PDF plus a link or archive of your code. Name it `S2_Project_<teamname>.pdf`.
+
+### H1. The test case pack (core, required)
+
+Design 16 test cases for your application, distributed across levels:
+
+| Level | Count | Notes |
+| :--- | :--- | :--- |
+| Unit | 5 | Target one real function with rules or calculations |
+| Integration | 3 | Component to component, or front end to API |
+| System | 6 | Full journeys, including 2 negative cases |
+| Acceptance | 2 | Written from the user’s point of view, not the spec’s |
+
+At least four of the sixteen must be non-functional, and each must name its ISO/IEC 25010 characteristic.
+
+Use the full test case template from D2. Partial templates lose marks.
+
+### H2. Automated unit tests (core, required)
+
+Pick one function from your application’s domain with real rules in it: a fee calculator, a discount rule, a date validator, a password strength checker, a score calculator. If your chosen application has no accessible source, write the function yourself from the observed behaviour, then test it.
+
+Deliver:
+* The function, in Java or Python
+* At least 8 automated tests using JUnit 5 or pytest
+* At least 3 of them targeting boundary values
+* At least 1 testing an error path, such as an exception on invalid input
+* A screenshot of the full test run, passing
+* Two sentences on any defect your tests found in your own function
+
+A starting shape, to adapt:
+
+```java
+@ParameterizedTest
+@CsvSource({
+    "17, false",   // just below the lower boundary
+    "18, true",    // on the lower boundary
+    "19, true",    // just above
+    "64, true",    // just below the upper boundary
+    "65, true",    // on the upper boundary
+    "66, false"    // just above
+})
+void acceptsOnlyAgesInsideTheAllowedRange(int age, boolean expected) {
+    assertEquals(expected, RegistrationRules.isAgeEligible(age));
+}
+```
+
+Marks are for the test design, not the function. A trivial function with sharp boundary tests scores higher than a clever function with five happy-path tests.
+
+### H3. Traceability matrix (core, required)
+
+Build the table that proves nothing was forgotten.
+
+| Requirement ID | Requirement summary | Quality objective | Test case IDs | Level | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| | | | | | |
+
+Every requirement needs at least one test case. Every test case needs a requirement. Report, in two sentences, any gap you found in either direction. Finding a gap is a good result, not a failure.
+
+### H4. Draft test plan (core, required, maximum 4 pages)
+
+Following the nine-part structure in section 7.5 of the lecture notes, draft your project test plan. Four pages maximum. Brevity is marked.
+
+It must include your risk register carried forward from Session 1, with the exposure scores driving which tests you listed as priority 1.
+
+### H5. Automate the smoke suite (stretch, optional)
+
+Automate your 8 smoke tests using Selenium, Playwright, Cypress, or Postman for an API. Deliver the code and a screenshot of a passing run.
+
+If you attempt this, write one paragraph on which tests were hard to automate and why. That paragraph is worth more than the code.
+
+### H6. The flaky test investigation (stretch, optional)
+
+Run your automated suite ten times in a row. If any test passes sometimes and fails other times, you have a flaky test. Diagnose why, in one paragraph, and propose a fix.
+
+If nothing is flaky, say so, and explain in one paragraph why flakiness is nonetheless the most expensive problem an automated suite can develop.
+
+---
+
+## Deliverables summary
+
+| # | Deliverable | Due | Weight |
+| :--- | :--- | :--- | :--- |
+| 1 | Team charter and role assignment | End of lab | 5% |
+| 2 | Application decision matrix | End of lab | 5% |
+| 3 | Quality objectives, entry and exit criteria | End of lab | 15% |
+| 4 | Smoke suite designed, executed, logged | End of lab | 15% |
+| 5 | H1 test case pack | 7 days | 20% |
+| 6 | H2 automated unit tests | 7 days | 20% |
+| 7 | H3 traceability matrix | 7 days | 10% |
+| 8 | H4 draft test plan | 7 days | 10% |
+| 9 | H5 or H6 stretch work | 7 days | up to 10% bonus |
+
+---
+
+## Where this project goes next
+
+So you can see the shape of the module from here.
+
+| Week | Focus | Main deliverable |
+| :--- | :--- | :--- |
+| 3 | Test design techniques in depth: equivalence partitioning, boundary values, decision tables, state transition | Expanded test case pack |
+| 4 | Defect management, severity and priority triage, metrics | Defect report and metrics dashboard |
+| 5 | Test automation fundamentals | Automated regression suite, first version |
+| 6 | Integration and API testing | API test collection |
+| 7 | Non-functional testing: performance and load | Performance test report |
+| 8 | Security and accessibility testing | Security and accessibility findings |
+| 9 | Continuous integration, shift-left practice | Pipeline running your suite |
+| 10 | Acceptance testing and user sessions | UAT results |
+| 11 | Test summary report, measuring against your objectives | Final report |
+| 12 | Team presentations and defence | Presentation |
+
+The quality objectives you write today are what you will be judged against in week 11. Write them so that they are demanding, and then write them so that they are honest.

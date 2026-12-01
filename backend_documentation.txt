@@ -1,0 +1,358 @@
+SCHOOL MANAGEMENT SYSTEM — BACKEND DOCUMENTATION
+==================================================
+
+Purpose and scope
+----------------
+This is the Java backend for the local class demonstration. It implements the
+student, lecturer, and administrator workflows selected from the actor
+scenarios and session test objectives. The frontend now uses these routes for
+sign-in, sign-out, student registration/profile/attendance/results/exams,
+lecturer attendance/marks/results, and administrator accounts/courses/settings/
+exam scheduling/result approval. Other portal sections remain browser sample
+views. The API can also be exercised locally through Postman and Java tests.
+
+Implemented features
+--------------------
+
+1. API foundation, persistence, and account security
+   - Java 17-compatible Spring Boot application, Gradle build, and Gradle
+     wrapper in backend/.
+   - H2 database with schema constraints for users, courses, enrollment,
+     attendance, course marks, exam slots, and academic settings.
+   - Persistent local database at backend/data/schooldb; the test profile
+     uses a fresh in-memory database.
+   - BCrypt password hashes, session-based sign-in, logout, current-user
+     endpoint, role-specific API access, and consistent JSON error responses.
+   - CORS allows the local frontend origin http://localhost:3000.
+
+2. Administrator account and course management
+   - Dashboard counts, role-filtered account list, account creation/update,
+     account activation/deactivation, course creation/update, and lecturer
+     assignment.
+   - New accounts receive the configured demo password (password123 by
+     default); responses never include password hashes.
+   - A lecturer can only read or change records for courses assigned to
+     that lecturer.
+
+3. Student profile and course registration
+   - Students can read/update their own profile, see their registered and
+     available courses, and submit a course enrollment.
+   - Enrollment checks the admin registration switch, course year eligibility,
+     duplicate enrollment, and remaining capacity in one database transaction.
+     A course row lock protects the capacity check from concurrent requests.
+
+4. Lecturer attendance
+   - Assigned-course roster and attendance reads; complete attendance session
+     submission with PRESENT, LATE, EXCUSED, or ABSENT per enrolled student.
+   - NEW prevents a duplicate course/date session. UPDATE edits an existing
+     course/date session. A session must contain each roster student exactly
+     once.
+   - Students can view their own attendance records and summary percentage;
+     PRESENT and LATE count as attended.
+
+5. Marks, grading, approval, and publication
+   - Lecturers can save coursework and exam marks from 0 through 100 for an
+     enrolled student. The total is 40% coursework plus 60% exam, rounded to
+     one decimal place.
+   - Grade bands follow the current frontend rule: A >=93; A- >=90; B+ >=87;
+     B >=83; B- >=80; C+ >=77; C >=73; C- >=70; otherwise D. GPA is
+     credit-weighted and rounded to two decimals.
+   - A course moves Draft -> Submitted -> Approved. Submission requires a
+     mark for every enrolled student. Marks lock on submission; only an admin
+     can approve submitted results. Students see results only after approval
+     and the admin's global resultsPublished switch is on.
+
+6. Exam timetable and academic settings
+   - Admin can read/update the registration, exam timetable publication, and
+     results publication switches; create/update a course exam slot.
+   - Students see exams for their enrolled courses only after the timetable
+     is published. Lecturers and admins can read the exam list.
+
+7. Demo seed and reset
+   - First startup seeds the actors and courses below when the users table is
+     empty. POST /api/demo/reset restores the same deterministic fixture.
+     Reset is enabled only by the default local profile and the server binds
+     to 127.0.0.1 by default.
+
+Run locally
+-----------
+Requirements: Java 17 or newer. No separate Gradle installation is needed.
+
+From a terminal:
+
+    cd backend
+    ./gradlew bootRun
+
+The API listens at http://127.0.0.1:8080. Keep Postman requests on this exact
+host so its cookie jar reuses the JSESSIONID session cookie. Check startup with:
+
+    GET http://127.0.0.1:8080/api/health
+
+Expected response: {"status":"UP"}. Restore the local fixture at any time:
+
+    POST http://127.0.0.1:8080/api/demo/reset
+
+Run the automated Java checks and generate the JaCoCo report:
+
+    ./gradlew clean test jacocoTestReport
+
+HTML report: backend/build/reports/jacoco/test/html/index.html
+Test sources: backend/src/test/java/edu/group10academy/schoolbackend/
+
+Postman sign-in
+---------------
+Send JSON requests with Content-Type: application/json. Postman automatically
+stores the JSESSIONID cookie returned by login; subsequent requests to the
+same host use that session. Sign in again as the next actor when switching
+roles. Optional expectedRole prevents accidentally using the wrong account.
+
+    POST /api/auth/login
+    {
+      "email": "steve@group10academy.edu",
+      "password": "password123",
+      "expectedRole": "STUDENT"
+    }
+
+Login returns the user record without a password field. GET /api/me returns
+the signed-in user. POST /api/auth/logout clears the session.
+
+Frontend connection
+-------------------
+Run the frontend from the project root in a second terminal:
+
+    npm install
+    npm run dev
+
+Open http://localhost:3000 and keep the API at http://localhost:8080. The
+frontend sends requests with credentials enabled and relies on the backend's
+JSESSIONID cookie; use localhost consistently in the browser and Postman.
+NEXT_PUBLIC_SCHOOL_API_URL can override the default API base URL before
+starting Next.js. The local browser sign-in uses the same seeded accounts and
+password123 as the Postman runbook. Signing out clears the backend session.
+
+Use the browser for the supported actor flow: student profile and course
+registration; lecturer assigned-course attendance, marks, and result
+submission; admin account/course setup, lecturer assignment, attendance/result
+publication settings, exam slots, account activation, and result approval.
+After each accepted mutation, the screen reloads the role's data from the API.
+Backend rule failures are shown in the relevant form or page message. Use
+Postman for API-only cases that the current UI does not expose, including
+direct cross-role/private-record requests and malformed request bodies.
+
+The backend does not implement password reset/change, login-email changes,
+account deletion, course deletion, or role reassignment. Those existing demo
+controls remain local-only and must not be treated as backend test evidence.
+
+Seeded demo accounts
+--------------------
+All accounts below use password123. The deactivated accounts are intentional
+fixtures for rejection tests.
+
+Role       Name                 Email
+STUDENT    Steve                steve@group10academy.edu
+STUDENT    Princewill           princewill@group10academy.edu
+STUDENT    Anyi                 anyi@group10academy.edu
+STUDENT    Faithy               faithy@group10academy.edu
+STUDENT    Lemuel               lemuel@group10academy.edu
+STUDENT    Theo                 theo@group10academy.edu
+LECTURER   Dr. Julian Vance      j.vance@group10academy.edu
+LECTURER   Prof. Henrik Lindqvist h.lindqvist@group10academy.edu
+LECTURER   Dr. Amara Okafor      a.okafor@group10academy.edu
+ADMIN      Elena Rostova        e.rostova@group10academy.edu
+LECTURER   Dr. Rene Talla       r.talla@group10academy.edu (deactivated)
+ADMIN      K. Njoh              k.njoh@group10academy.edu (deactivated)
+
+Seeded course IDs: cs-301, cs-340, ict-245, ict-210, cs-210, cs-380, cs-490.
+cs-380 has capacity 2 and starts with one student, so it has one seat for the
+successful capacity-boundary test. cs-490 requires year 4; Steve is year 3.
+Julian Vance is assigned cs-301, cs-340, cs-210, cs-380, and cs-490. Henrik
+Lindqvist is assigned ict-245. The seeded results start as Draft and unpublished.
+
+Actor API routes
+----------------
+All paths below are under http://127.0.0.1:8080. Protected paths require a
+signed-in account with the stated role. Path variables are shown in braces.
+
+Shared:
+  GET    /api/health                         public health check
+  POST   /api/auth/login                     public sign-in
+  POST   /api/auth/logout                    sign out
+  GET    /api/me                             current signed-in account
+
+Admin (ADMIN):
+  GET    /api/admin/dashboard
+  GET    /api/admin/users?role=STUDENT|LECTURER|ADMIN
+  POST   /api/admin/users                    create account
+  PUT    /api/admin/users/{id}               update account details
+  PATCH  /api/admin/users/{id}/status        ACTIVE or DEACTIVATED
+  GET    /api/admin/courses
+  POST   /api/admin/courses                  create course
+  PUT    /api/admin/courses/{courseId}       update course details
+  PUT    /api/admin/courses/{courseId}/lecturer
+  GET    /api/admin/settings
+  PUT    /api/admin/settings
+  GET    /api/admin/exams
+  PUT    /api/admin/courses/{courseId}/exam
+  POST   /api/admin/courses/{courseId}/results/approve
+
+Student (STUDENT; own data only):
+  GET    /api/student/me/profile
+  PUT    /api/student/me/profile
+  GET    /api/student/me/courses
+  GET    /api/student/me/courses/available
+  POST   /api/student/me/enrollments
+  GET    /api/student/me/attendance
+  GET    /api/student/me/results
+  GET    /api/student/me/exams
+
+Lecturer (LECTURER; assigned courses only):
+  GET    /api/lecturer/me/courses
+  GET    /api/lecturer/courses/{courseId}/roster
+  GET    /api/lecturer/courses/{courseId}/attendance
+  PUT    /api/lecturer/courses/{courseId}/attendance
+  GET    /api/lecturer/courses/{courseId}/marks
+  PUT    /api/lecturer/courses/{courseId}/marks/{studentId}
+  POST   /api/lecturer/courses/{courseId}/results/submit
+  GET    /api/lecturer/me/exams
+
+Postman workflow: student, lecturer, administrator
+--------------------------------------------------
+1. Reset the fixture. Sign in as Steve. Read his profile and available
+   courses. Enroll in cs-380:
+
+    POST /api/student/me/enrollments
+    {"courseId":"cs-380"}
+
+   Expect 201. Repeating this request expects 409 (duplicate). Sign in as Theo
+   and repeat it; expect 409 because the second seat is now used. Reset the
+   fixture before proceeding to the results workflow.
+
+2. Sign in as Julian Vance and read the cs-301 roster:
+
+    GET /api/lecturer/courses/cs-301/roster
+
+   Record attendance for every returned student ID in one request. The seeded
+   IDs are stu-0419, stu-0428, stu-0435, stu-0441, stu-0452, and stu-0460.
+
+    PUT /api/lecturer/courses/cs-301/attendance
+    {
+      "date":"2026-11-30",
+      "mode":"NEW",
+      "entries":[
+        {"studentId":"stu-0419","status":"PRESENT"},
+        {"studentId":"stu-0428","status":"LATE"},
+        {"studentId":"stu-0435","status":"PRESENT"},
+        {"studentId":"stu-0441","status":"EXCUSED"},
+        {"studentId":"stu-0452","status":"ABSENT"},
+        {"studentId":"stu-0460","status":"PRESENT"}
+      ]
+    }
+
+   Expect 200. Repeat with mode NEW and the same date; expect 409. To edit
+   those statuses, send the complete roster again with mode UPDATE; expect
+   200. An incomplete roster or a duplicate student ID is rejected.
+
+3. Still signed in as Julian, save marks for each cs-301 roster student. Use
+   PUT /api/lecturer/courses/cs-301/marks/{studentId}; repeat for all six IDs.
+   Example for Steve:
+
+    {"caScore":80,"examScore":70}
+
+   The calculated total is 74.0 (C). Marks below 0, above 100, or for a
+   student outside the course roster are rejected. Submit only after every
+   enrolled student has marks:
+
+    POST /api/lecturer/courses/cs-301/results/submit
+
+   Expect 200. An incomplete submission expects 409; after submission, mark
+   changes and another submission expect 409. Sign in as Henrik and request
+   the cs-301 roster; expect 403 because the course is not assigned to him.
+
+4. Sign in as Elena Rostova. Approve the submitted course results:
+
+    POST /api/admin/courses/cs-301/results/approve
+
+   Expect 200. Before publication, a student result response remains
+   unavailable. Publish results:
+
+    PUT /api/admin/settings
+    {
+      "registrationOpen":true,
+      "examTimetablePublished":true,
+      "resultsPublished":true
+    }
+
+5. Sign in as Steve. GET /api/student/me/results now returns the approved
+   cs-301 mark with totalScore 74.0. GET /api/student/me/attendance shows the
+   recorded session and summary. GET /api/student/me/exams returns only exams
+   for his enrolled courses while examTimetablePublished is true.
+
+Useful rejection checks: no session -> 401; wrong password -> 401; a
+deactivated account -> 403; student calling /api/admin/dashboard -> 403;
+lecturer accessing an unassigned course -> 403. Logout, then retry a protected
+route to verify the cleared session returns 401.
+
+Common request body shapes
+--------------------------
+Admin course creation/update:
+  {"code":"CS 499","title":"Demo Systems","department":"Computer Science",
+   "term":"Semester 1","schedule":"Tue / Thu · 10:00–11:30","room":"Lab 1",
+   "description":"Course description","credits":3,"capacity":30,"minYear":3}
+
+Assign lecturer:
+  {"lecturerId":"fac-1084"}
+
+Update student profile:
+  {"fullName":"Steve","phone":"+237 677 000 000","address":"Buea",
+   "emergencyContact":"+237 677 000 001"}
+
+Account creation accepts role, fullName, email, department, titleOrProgram,
+optional yearLevel, and optional phone. New students require yearLevel.
+Status body: {"status":"DEACTIVATED"} or {"status":"ACTIVE"}.
+Exam body: {"date":"2026-12-08","time":"09:00 - 11:30","venue":"ICT Hall"}.
+
+HTTP behavior and local data
+----------------------------
+Success responses use JSON; account/course creation returns 201. Common error
+statuses are 400 for invalid fields/rules, 401 for missing/invalid sign-in,
+403 for role or ownership denial, 404 for an unknown record, and 409 for a
+duplicate, full course, closed registration, or invalid workflow transition.
+Error bodies include status, error, message, and (for validation errors) fields.
+
+The default profile uses local H2 storage. Stop and restart the backend to
+confirm records persist. POST /api/demo/reset deletes demo records and restores
+the seed; do not use it after making data you want to keep. H2 console is at
+http://127.0.0.1:8080/h2-console (JDBC URL jdbc:h2:file:./data/schooldb,
+user sa, blank password).
+
+The local profile is for the class demo: it binds only to 127.0.0.1, exposes
+the local reset endpoint and H2 console, and disables CSRF for direct Postman
+requests. Do not expose this configuration as a public deployment.
+
+Verification performed on 2026-11-30
+------------------------------------
+  - ./gradlew clean test jacocoTestReport: BUILD SUCCESSFUL; 32 tests passed.
+  - JaCoCo aggregate: 83% instruction coverage and 58% branch coverage.
+  - ./gradlew bootRun: application started with the local profile and created
+    the file-backed database.
+  - GET /api/health returned {"status":"UP"} from 127.0.0.1:8080.
+
+Coverage is the current whole-application report. It is not a before/after
+coverage comparison for the Session 3 exercise; record that comparison
+separately if completing that exercise.
+
+Test mapping to the supplied sessions
+-------------------------------------
+Automated tests in backend/src/test cover:
+  - mark input 0..100, null and invalid values, weighted score and grade bands;
+  - result visibility decision paths;
+  - enrollment decision table, including closed/ineligible/duplicate/full;
+  - session login, wrong/deactivated credentials, role denial, a capacity
+    boundary, complete/duplicate attendance, mark submission lock, lecturer
+    assignment boundary, administrator approval/publication, and student reads.
+
+These are the automated checks implemented for the backend. Use the supplied
+test_locally.txt for the full manual/session execution record, including
+performance, compatibility, restart evidence, and the remaining test-table
+entries. Those observations must be recorded from the actual local run; this
+document does not present them as already executed.

@@ -156,7 +156,7 @@ export function AdminPortal() {
   const [levelError, setLevelError] = useState<string | null>(null);
 
   const [sessionName, setSessionName] = useState('');
-  const [sessionSemester, setSessionSemester] = useState<'Semester 1' | 'Semester 2'>('Fall');
+  const [sessionSemester, setSessionSemester] = useState<'Semester 1' | 'Semester 2'>('Semester 1');
   const [sessionStart, setSessionStart] = useState('');
   const [sessionEnd, setSessionEnd] = useState('');
   const [sessionError, setSessionError] = useState<string | null>(null);
@@ -246,11 +246,11 @@ export function AdminPortal() {
     [directory]
   );
   const studentCount = useMemo(
-    () => directory.filter((m) => m.role === 'Student').length,
+    () => directory.filter((m) => m.role === 'Student' && m.status === 'Active').length,
     [directory]
   );
   const lecturerCount = useMemo(
-    () => directory.filter((m) => m.role === 'Lecturer').length,
+    () => directory.filter((m) => m.role === 'Lecturer' && m.status === 'Active').length,
     [directory]
   );
   const pendingRequests = useMemo(
@@ -411,17 +411,15 @@ export function AdminPortal() {
     setShowMemberModal(true);
   };
 
-  const handleAddMember = (e: React.FormEvent) => {
+  const handleAddMember = async (e: React.FormEvent) => {
     e.preventDefault();
     setMemberFormError(null);
     if (!memberName.trim() || !memberEmail.trim() || !memberDept.trim()) {
       setMemberFormError('Validation error: Full Name, Email, and Department are required.');
       return;
     }
-    const prefix = memberRole === 'Student' ? 'STU-2026' : 'FAC';
-    const rand = Math.floor(1000 + Math.random() * 8999);
-    const res = addDirectoryMember({
-      institutionalId: `${prefix}-${rand}`,
+    const res = await addDirectoryMember({
+      institutionalId: '',
       name: memberName.trim(),
       email: memberEmail.trim(),
       role: memberRole,
@@ -471,11 +469,11 @@ export function AdminPortal() {
     openEditMember(match);
   };
 
-  const handleSaveEditMember = (e: React.FormEvent) => {
+  const handleSaveEditMember = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingMember) return;
     setEditMemberError(null);
-    const res = updateDirectoryMember(editingMember.id, {
+    const res = await updateDirectoryMember(editingMember.id, {
       name: editMemberName,
       email: editMemberEmail,
       department: editMemberDept,
@@ -491,10 +489,10 @@ export function AdminPortal() {
     setEditingMember(null);
   };
 
-  const handleCreateAccount = (e: React.FormEvent) => {
+  const handleCreateAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     setNewAcctError(null);
-    const res = createUserAccount({
+    const res = await createUserAccount({
       name: newAcctName,
       email: newAcctEmail,
       role: newAcctRole,
@@ -512,11 +510,11 @@ export function AdminPortal() {
     setNewAcctTitle('');
   };
 
-  const handleAddCourse = (e: React.FormEvent) => {
+  const handleAddCourse = async (e: React.FormEvent) => {
     e.preventDefault();
     setCourseError(null);
     const matchedLecturer = activeLecturers.find((l) => l.name === courseLecturer);
-    const res = addCourse({
+    const res = await addCourse({
       code: courseCode.trim().toUpperCase(),
       title: courseTitle.trim(),
       department: courseDept,
@@ -555,11 +553,11 @@ export function AdminPortal() {
     setEditCourseError(null);
   };
 
-  const handleSaveCourseEdit = (e: React.FormEvent) => {
+  const handleSaveCourseEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingCourse) return;
     setEditCourseError(null);
-    const res = updateCourseDetails(editingCourse.id, {
+    const res = await updateCourseDetails(editingCourse.id, {
       title: editCourseTitle,
       department: editCourseDept,
       credits: Number(editCourseCredits) || 3,
@@ -577,10 +575,10 @@ export function AdminPortal() {
     setEditingCourse(null);
   };
 
-  const handleAssignLecturer = (e: React.FormEvent) => {
+  const handleAssignLecturer = async (e: React.FormEvent) => {
     e.preventDefault();
     setAssignError(null);
-    const res = assignLecturerToCourse(assignCourseId, assignLecturerId);
+    const res = await assignLecturerToCourse(assignCourseId, assignLecturerId);
     if (!res.ok) {
       setAssignError(res.error || 'Assignment rejected.');
       return;
@@ -589,7 +587,7 @@ export function AdminPortal() {
     const lec = directory.find((d) => d.id === assignLecturerId);
     clearFeedback();
     setStatusMessage(
-      `Assigned ${lec?.name || 'Lecturer'} to ${crs?.code || 'course'}. Synced to Faculty Portal immediately.`
+      `Saved the assignment of ${lec?.name || 'Lecturer'} to ${crs?.code || 'course'} in the backend.`
     );
   };
 
@@ -929,8 +927,12 @@ export function AdminPortal() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      toggleAcademicSetting('registrationOpen');
+                    onClick={async () => {
+                      const result = await toggleAcademicSetting('registrationOpen');
+                      if (!result.ok) {
+                        setErrorBanner(result.error || 'Could not update course registration.');
+                        return;
+                      }
                       setStatusMessage(
                         `Course registration is now ${settings.registrationOpen ? 'closed' : 'open'}.`
                       );
@@ -956,8 +958,12 @@ export function AdminPortal() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      toggleAcademicSetting('examTimetablePublished');
+                    onClick={async () => {
+                      const result = await toggleAcademicSetting('examTimetablePublished');
+                      if (!result.ok) {
+                        setErrorBanner(result.error || 'Could not update the exam timetable setting.');
+                        return;
+                      }
                       setStatusMessage(
                         `Examination timetable ${settings.examTimetablePublished ? 'unpublished' : 'published'}.`
                       );
@@ -983,8 +989,12 @@ export function AdminPortal() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      toggleAcademicSetting('resultsPublished');
+                    onClick={async () => {
+                      const result = await toggleAcademicSetting('resultsPublished');
+                      if (!result.ok) {
+                        setErrorBanner(result.error || 'Could not update results publication.');
+                        return;
+                      }
                       setStatusMessage(
                         `Examination results ${settings.resultsPublished ? 'unpublished' : 'published'}.`
                       );
@@ -1274,8 +1284,12 @@ export function AdminPortal() {
                             {member.status === 'Deactivated' ? (
                               <button
                                 type="button"
-                                onClick={() => {
-                                  updateMemberStatus(member.id, 'Active');
+                                onClick={async () => {
+                                  const result = await updateMemberStatus(member.id, 'Active');
+                                  if (!result.ok) {
+                                    setErrorBanner(result.error || 'Could not reactivate account.');
+                                    return;
+                                  }
                                   setStatusMessage(`Reactivated ${member.name} (${member.institutionalId}).`);
                                 }}
                                 className="min-h-[34px] rounded-md bg-tertiary px-2.5 text-xs font-semibold text-white hover:bg-tertiary-container"
@@ -1316,10 +1330,10 @@ export function AdminPortal() {
         <div className="space-y-6">
           <div>
             <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
-              User Accounts, Roles & Password Security
+              User Accounts & Demo Passwords
             </h1>
             <p className="mt-1 text-sm text-ink-variant">
-              Provision institutional user accounts, assign roles, deactivate credentials, or initiate password resets.
+              Create local demo accounts, set roles, and manage demo access.
             </p>
           </div>
 
@@ -1332,9 +1346,12 @@ export function AdminPortal() {
               <p className="mt-1 text-xs text-ink-variant">
                 Assign valid system roles (Student, Lecturer, or Administrator). Unsupported roles are rejected.
               </p>
+              <p className="mt-1 text-xs text-ink-variant">
+                Local demo accounts use password123. No self-service sign-up is available.
+              </p>
 
               {newAcctError && (
-                <div className="mt-4 rounded-lg border border-error/40 bg-error-container px-3.5 py-2.5 text-xs font-medium text-error">
+                <div role="alert" className="mt-4 rounded-lg border border-error/40 bg-error-container px-3.5 py-2.5 text-xs font-medium text-error">
                   {newAcctError}
                 </div>
               )}
@@ -1434,11 +1451,11 @@ export function AdminPortal() {
                 </h2>
               </div>
               <p className="mt-1 text-xs text-ink-variant">
-                Initiate a temporary password reset or require a password update upon next login.
+                Local demo only: password changes stay in this browser; no email is sent.
               </p>
 
               {pwdActionError && (
-                <div className="mt-4 rounded-lg border border-error/40 bg-error-container px-3.5 py-2.5 text-xs font-medium text-error">
+                <div role="alert" className="mt-4 rounded-lg border border-error/40 bg-error-container px-3.5 py-2.5 text-xs font-medium text-error">
                   {pwdActionError}
                 </div>
               )}
@@ -1473,7 +1490,7 @@ export function AdminPortal() {
                       }
                       clearFeedback();
                       setStatusMessage(
-                        `Password reset initiated for "${pwdIdentifier.trim()}". Temporary password set to TempPass2026! and notification dispatched.`
+                        `Local demo password reset for "${pwdIdentifier.trim()}". Temporary password: TempPass2026!. No email is sent.`
                       );
                     }}
                     className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-bright"
@@ -1598,9 +1615,13 @@ export function AdminPortal() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => {
+                              onClick={async () => {
                                 const next = acctStatus === 'Active' ? 'Deactivated' : 'Active';
-                                setAccountStatus(acct.id, next);
+                                const result = await setAccountStatus(acct.id, next);
+                                if (!result.ok) {
+                                  setErrorBanner(result.error || 'Could not update account status.');
+                                  return;
+                                }
                                 clearFeedback();
                                 setStatusMessage(`${acct.name} account is now ${next}.`);
                               }}
@@ -1896,9 +1917,8 @@ export function AdminPortal() {
                     }
                     className="min-h-[38px] w-full rounded border border-outline-variant bg-surface px-2 text-xs"
                   >
-                    <option value="Fall">Fall</option>
-                    <option value="Spring">Spring</option>
-                    <option value="Summer">Summer</option>
+                    <option value="Semester 1">Semester 1</option>
+                    <option value="Semester 2">Semester 2</option>
                   </select>
                 </div>
                 <div className="flex items-end">
@@ -2328,12 +2348,16 @@ export function AdminPortal() {
                           <div className="inline-flex gap-1.5">
                             <button
                               type="button"
-                              onClick={() => {
-                                updateExamSlot(ex.id, {
+                              onClick={async () => {
+                                const result = await updateExamSlot(ex.id, {
                                   date: examDate,
                                   time: examTime,
                                   venue: examVenue,
                                 });
+                                if (!result.ok) {
+                                  setErrorBanner(result.error || 'Could not update exam timetable.');
+                                  return;
+                                }
                                 setEditingExamId(null);
                                 setStatusMessage(`Updated exam timetable for ${ex.courseCode}.`);
                               }}
@@ -2405,8 +2429,12 @@ export function AdminPortal() {
                       {st !== 'Approved' && (
                         <button
                           type="button"
-                          onClick={() => {
-                            approveCourseResults(c.id);
+                          onClick={async () => {
+                            const result = await approveCourseResults(c.id);
+                            if (!result.ok) {
+                              setErrorBanner(result.error || 'Could not approve examination results.');
+                              return;
+                            }
                             setStatusMessage(
                               `Approved and locked examination results for ${c.code}.`
                             );
@@ -2934,7 +2962,7 @@ export function AdminPortal() {
             </p>
 
             {settingsError && (
-              <div className="mt-4 rounded-lg border border-error/40 bg-error-container px-3.5 py-2.5 text-xs font-medium text-error">
+                <div role="alert" className="mt-4 rounded-lg border border-error/40 bg-error-container px-3.5 py-2.5 text-xs font-medium text-error">
                 {settingsError}
               </div>
             )}
@@ -3264,9 +3292,13 @@ export function AdminPortal() {
                 <input
                   type="email"
                   value={editMemberEmail}
-                  onChange={(e) => setEditMemberEmail(e.target.value)}
-                  className="min-h-[40px] w-full rounded-lg border border-outline-variant bg-surface px-3 text-sm"
+                  readOnly
+                  aria-describedby="edit-member-email-note"
+                  className="min-h-[40px] w-full rounded-lg border border-outline-variant bg-surface-low px-3 text-sm text-ink-variant"
                 />
+                <p id="edit-member-email-note" className="mt-1 text-[11px] text-ink-variant">
+                  Login email changes are not supported by the local backend.
+                </p>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-ink">Department</label>
@@ -3342,8 +3374,12 @@ export function AdminPortal() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  updateMemberStatus(confirmDeactivateMember.id, 'Deactivated');
+                onClick={async () => {
+                  const result = await updateMemberStatus(confirmDeactivateMember.id, 'Deactivated');
+                  if (!result.ok) {
+                    setErrorBanner(result.error || 'Could not deactivate account.');
+                    return;
+                  }
                   clearFeedback();
                   setStatusMessage(
                     `Deactivated ${confirmDeactivateMember.name} (${confirmDeactivateMember.institutionalId}). Login access revoked.`
